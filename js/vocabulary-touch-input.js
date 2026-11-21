@@ -88,10 +88,6 @@
             clearEnglishCardVisuals();
             if (targetItem && targetItem !== touchSourceElement) {
                 targetItem.classList.add('drag-over');
-                targetItem.style.backgroundColor = '#c9a13b';
-                targetItem.style.color = 'white';
-                targetItem.style.transform = 'scale(1.02)';
-                targetItem.style.transition = 'all 0.1s ease';
             }
         }
 

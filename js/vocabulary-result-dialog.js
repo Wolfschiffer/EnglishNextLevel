@@ -25,6 +25,7 @@
     getScore,
     getElapsedSeconds,
     getGameType,
+    getActiveLocale = () => root.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US',
     formatTime,
     focusTrap = root.EnlKeyboardAccessibility,
     activeWindow = root,
@@ -45,9 +46,33 @@
       if (score) score.textContent = Number(getScore() || 0).toLocaleString('en-US');
       if (time) time.textContent = formatTime(getElapsedSeconds());
       if (subtitle) {
-        subtitle.textContent = getGameType() === 'past'
-          ? 'You matched every present verb with its simple past form.'
-          : 'You matched every English verb with its Portuguese meaning.';
+        const copy = {
+          'en-US': {
+            pairs: 'You completed all the pairs.',
+            past: 'You matched every present verb with its simple past form.'
+          },
+          'pt-BR': {
+            pairs: 'Você completou todas as combinações.',
+            past: 'Você associou todos os verbos no presente às suas formas no passado simples.'
+          },
+          'es-ES': {
+            pairs: 'Has completado todas las parejas.',
+            past: 'Has emparejado todos los verbos en presente con su forma en pasado simple.'
+          },
+          'it-IT': {
+            pairs: 'Hai completato tutte le coppie.',
+            past: 'Hai abbinato tutti i verbi al presente alla loro forma al passato semplice.'
+          },
+          'fr-FR': {
+            pairs: 'Vous avez terminé toutes les paires.',
+            past: 'Vous avez associé tous les verbes au présent à leur forme au passé simple.'
+          }
+        }[getActiveLocale()] || {
+          pairs: 'You completed all the pairs.',
+          past: 'You matched every present verb with its simple past form.'
+        };
+
+        subtitle.textContent = getGameType() === 'past' ? copy.past : copy.pairs;
       }
 
       overlay.classList.add('active');

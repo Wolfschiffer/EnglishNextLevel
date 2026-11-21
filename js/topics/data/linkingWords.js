@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["linkingWords"] = {
   "id": "linkingWords",
   "title": "Linking Words",
-  "icon": "images/topics/linking-words.png",
+  "icon": "images/topics/app-linking-words.png",
   "description": "Connect ideas and make sentences flow more naturally",
   "englishVariant": "en-US",
   "levels": {

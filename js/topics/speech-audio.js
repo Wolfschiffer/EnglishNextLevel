@@ -22,6 +22,20 @@
         null;
     }
 
+    function getVoiceForLocale(locale) {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      const target = String(locale || 'en-US').toLowerCase();
+      const language = target.split('-')[0];
+      return voices.find((voice) => voice.lang?.toLowerCase() === target) ||
+        voices.find((voice) => voice.lang?.toLowerCase().startsWith(`${language}-`)) ||
+        null;
+    }
+
+    function getSpeechLocale() {
+      return window.EnglishNextLevelLocalization?.getSpeechLocale?.() || state.topic?.englishVariant || 'en-US';
+    }
+
     function prime() {
       if (state.speechOutputPrimed || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
         return;
@@ -29,7 +43,7 @@
 
       try {
         const utterance = new window.SpeechSynthesisUtterance(' ');
-        utterance.lang = state.topic?.englishVariant || 'en-US';
+        utterance.lang = getSpeechLocale();
         utterance.volume = 0;
         utterance.rate = 1;
         window.speechSynthesis.cancel();
@@ -66,9 +80,11 @@
         return;
       }
 
-      const locale = state.topic?.englishVariant || 'en-US';
+      const locale = getSpeechLocale();
       const utterance = new window.SpeechSynthesisUtterance(word.english);
-      const voice = getAmericanVoice(locale);
+      const voice = window.EnglishNextLevelLocalization
+        ? getVoiceForLocale(locale)
+        : getAmericanVoice(locale);
 
       utterance.lang = locale;
       utterance.rate = getVoiceRate();
@@ -93,7 +109,7 @@
       window.speechSynthesis.resume?.();
     }
 
-    return { getAmericanVoice, play, prime, stop };
+    return { getAmericanVoice, getVoiceForLocale, play, prime, stop };
   }
 
   window.TopicSpeakAudio = { create };

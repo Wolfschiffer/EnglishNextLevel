@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["body"] = {
   "id": "body",
   "title": "Body Parts",
-  "icon": "images/topics/body.png",
+  "icon": "images/topics/app-body-parts.png",
   "description": "Basic and useful vocabulary for parts of the body",
   "englishVariant": "en-US",
   "levels": {

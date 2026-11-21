@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["winterClothes"] = {
   "id": "winterClothes",
   "title": "Winter Clothes",
-  "icon": "images/topics/winter-clothes.png",
+  "icon": "images/topics/app-winter-clothes.png",
   "description": "Clothes and accessories used to stay warm in cold weather",
   "englishVariant": "en-US",
   "levels": {

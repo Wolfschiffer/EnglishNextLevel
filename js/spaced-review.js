@@ -17,6 +17,13 @@
     const MAX_SESSION_SIZE = 20;
     const RATING_KEYS = ['Again', 'Hard', 'Good', 'Easy'];
 
+    function formatDueCount(count) {
+        const localization = root.EnglishNextLevelLocalization;
+        const locale = localization?.getActiveLocale?.() || 'en-US';
+        const suffix = localization?.translateText?.('due', locale) || 'due';
+        return `${count} ${suffix}`;
+    }
+
     function toTimestamp(value) {
         if (value instanceof Date) return value.getTime();
         const numeric = Number(value);
@@ -129,7 +136,7 @@
 
         function updateDueCount() {
             const count = getDueCount();
-            if (dueCount) dueCount.textContent = `${count} due`;
+            if (dueCount) dueCount.textContent = formatDueCount(count);
             return count;
         }
 
@@ -172,14 +179,16 @@
             }
 
             currentCard = dueCards[0];
+            const locale = root.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+            const displayCard = root.EnglishNextLevelGameContent?.getReviewCard?.(currentCard, locale) || currentCard;
             if (emptyMessage) emptyMessage.hidden = true;
             if (cardView) cardView.hidden = false;
             if (questionLabel) questionLabel.textContent = currentCard.mode === 'past'
                 ? 'What is the simple past of this verb?'
                 : 'What does this verb mean?';
-            if (question) question.textContent = currentCard.front;
+            if (question) question.textContent = displayCard.front;
             if (answer) {
-                answer.textContent = currentCard.back;
+                answer.textContent = displayCard.back;
                 answer.hidden = true;
             }
             if (revealButton) revealButton.hidden = false;
@@ -230,6 +239,10 @@
         });
 
         updateDueCount();
+        root.addEventListener?.('enl:locale-change', () => {
+            updateDueCount();
+            if (!panel.hidden) renderCurrentCard();
+        });
         manager.closePanel = closePanel;
         manager.refresh = ({ rollback = false, beforeCards = {}, restoredCards = {} } = {}) => {
             updateDueCount();
@@ -259,7 +272,7 @@
         const added = manager.trackCompletedSet(set);
         const count = manager.getDueCards(Number.MAX_SAFE_INTEGER).length;
         const dueCount = root.document.getElementById('spaced-review-due-count');
-        if (dueCount) dueCount.textContent = `${count} due`;
+        if (dueCount) dueCount.textContent = formatDueCount(count);
         return added;
     }
 

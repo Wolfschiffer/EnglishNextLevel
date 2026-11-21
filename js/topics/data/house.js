@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["house"] = {
   "id": "house",
   "title": "Parts of the House",
-  "icon": "images/topics/house.png",
+  "icon": "images/topics/app-parts-of-the-house.png",
   "description": "Rooms and areas found around a home",
   "englishVariant": "en-US",
   "levels": {

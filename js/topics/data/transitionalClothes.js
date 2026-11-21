@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["transitionalClothes"] = {
   "id": "transitionalClothes",
   "title": "Spring / Autumn Clothes",
-  "icon": "images/topics/spring-autumn-clothes.png",
+  "icon": "images/topics/app-spring-autumn-clothes.png",
   "description": "Light layers for mild and changing weather",
   "englishVariant": "en-US",
   "levels": {

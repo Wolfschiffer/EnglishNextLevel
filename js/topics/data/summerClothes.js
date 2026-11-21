@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["summerClothes"] = {
   "id": "summerClothes",
   "title": "Summer Clothes",
-  "icon": "images/topics/summer-clothes.png",
+  "icon": "images/topics/app-summer-clothes.png",
   "description": "Clothes and accessories commonly worn in hot weather",
   "englishVariant": "en-US",
   "levels": {

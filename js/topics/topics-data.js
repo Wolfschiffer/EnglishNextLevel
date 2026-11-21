@@ -12,7 +12,19 @@
     "winterClothes",
     "transitionalClothes",
     "airport",
-    "linkingWords"
+    "linkingWords",
+    "animals",
+    "colors",
+    "natureSeasons",
+    "numbers",
+    "familyMembers",
+    "fruits",
+    "foods",
+    "sports",
+    "professions",
+    "greetings",
+    "verbs",
+    "clothes"
 ];
     const topicParts = window.ENL_TOPIC_DATA_PARTS || {};
     const missingTopicIds = expectedTopicIds.filter((id) => !Object.prototype.hasOwnProperty.call(topicParts, id));

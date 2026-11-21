@@ -151,6 +151,25 @@ const DOM = {
     gameStats: document.getElementById('game-stats')
 };
 
+function setNumbersPromptText(text, { localizedNumber = false } = {}) {
+    if (!DOM.wordDisplay) return;
+
+  if (localizedNumber) DOM.wordDisplay.setAttribute?.('data-locale-skip', '');
+  else DOM.wordDisplay.removeAttribute?.('data-locale-skip');
+    DOM.wordDisplay.textContent = text;
+}
+
+function getLocalizedNumberWord(number, locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US') {
+    if (!number) return '';
+    return window.EnglishNextLevelNumberWords?.format?.(number.value, locale, number.word) || number.word;
+}
+
+window.addEventListener('enl:locale-change', () => {
+    if (gameActive && currentNumber) {
+        setNumbersPromptText(getLocalizedNumberWord(currentNumber), { localizedNumber: true });
+    }
+});
+
 // ============================================
 // 7. IMAGENS
 // ============================================
@@ -246,6 +265,12 @@ function playSound(type) {
     ProgrammaticSfxEngine.play(type, volume);
 }
 
+function playSoundFromUserGesture(type) {
+    const volume = getGlobalSfxVolume() / 100;
+    if (volume <= 0) return false;
+    return ProgrammaticSfxEngine.playFromUserGesture(type, volume);
+}
+
 // API compartilhada consumida pelos módulos de TOPICS.
 window.EnglishNextLevelAudio = {
     getVoiceVolume: getGlobalVoiceVolume,
@@ -256,12 +281,36 @@ window.EnglishNextLevelAudio = {
     setSfxVolume: setGlobalSfxVolume,
     getVolumeIcon: getAudioVolumeIcon,
     playSfx: playSound,
+    playSfxFromUserGesture: playSoundFromUserGesture,
     // Chamado pelos botões START. Como START é um clique/toque real, executamos
     // start() de um source node imediatamente, em vez de depender só de resume().
     unlockSfx: () => ProgrammaticSfxEngine.primeFromUserGesture(),
     syncSettingsUI: updateGlobalAudioSettingsUI,
     getSfxEngineState: () => ProgrammaticSfxEngine.getState()
 };
+
+// Som curto de confirmação para navegação e escolhas da interface. As cartas e
+// controles que já têm feedback próprio ficam excluídos para evitar sons duplos.
+const UI_CLICK_SFX_EXCLUDED = [
+    '.platform',
+    '.picture-memory-card',
+    '.topic-match-card',
+    '.vocab-audio-btn',
+    '.topic-review-audio',
+    '#topic-speak-mic',
+    '#topic-speak-audio',
+    '#topic-speak-preview-audio',
+    '#topic-speak-reveal'
+].join(',');
+
+document.addEventListener('click', (event) => {
+    const clickedElement = event.target instanceof Element ? event.target : null;
+    const control = clickedElement?.closest('button, [role="button"], [role="option"]');
+    if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+    if (control.matches(UI_CLICK_SFX_EXCLUDED) || control.closest(UI_CLICK_SFX_EXCLUDED)) return;
+
+    playSound('uiClick');
+}, { capture: true });
 
 function playAudio() {
     if (!currentNumber || !gameActive) return;
@@ -270,8 +319,9 @@ function playAudio() {
     if (voiceVolume <= 0) return;
 
     // NUMBERS usa o mesmo volume global de voz usado por WORDS e TOPICS.
-    EnglishSpeechEngine.speak(currentNumber.word, {
-        lang: 'en-US',
+    const locale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || 'en-US';
+    const spokenText = getLocalizedNumberWord(currentNumber, locale);
+    EnglishSpeechEngine.speak(spokenText, {
         volume: voiceVolume / 100
     });
 }
@@ -515,7 +565,7 @@ function gameOver() {
         won: false
     };
 
-    if (DOM.wordDisplay) DOM.wordDisplay.textContent = 'GAME OVER';
+    setNumbersPromptText('GAME OVER');
 
     scheduleNumbersResultModal(lastNumbersResult, { won: false });
 }
@@ -652,7 +702,7 @@ async function nextRound() {
 
     currentNumber = nextNumber;
     if (!run || !run.valid) availableNumbers.splice(rand, 1);
-    if (DOM.wordDisplay) DOM.wordDisplay.textContent = currentNumber.word;
+    setNumbersPromptText(getLocalizedNumberWord(currentNumber), { localizedNumber: true });
     setupPlatforms();
     answered = false;
     isWaiting = false;
@@ -791,7 +841,7 @@ function leaveNumbersGameScreen() {
     updateLives();
 
     if (DOM.timer) DOM.timer.textContent = '00:00';
-    if (DOM.wordDisplay) DOM.wordDisplay.textContent = 'Ready?';
+    setNumbersPromptText('Ready?');
     if (DOM.instructions) DOM.instructions.textContent = 'Press START to begin';
     if (DOM.gameStats) DOM.gameStats.style.display = 'grid';
     if (DOM.startButton) {
@@ -859,7 +909,7 @@ function showMenu() {
         p.disabled = true;
         p.classList.remove('correct', 'wrong');
     });
-    if (DOM.wordDisplay) DOM.wordDisplay.textContent = 'Ready?';
+    setNumbersPromptText('Ready?');
     if (DOM.instructions) DOM.instructions.textContent = 'Press START to begin';
     if (DOM.gameStats) DOM.gameStats.style.display = 'grid';
     if (DOM.startButton) {
@@ -1083,7 +1133,7 @@ window.selectGame = function(gameType) {
         });
     }
 
-    if (DOM.wordDisplay) DOM.wordDisplay.textContent = 'Ready?';
+    setNumbersPromptText('Ready?');
     if (DOM.instructions) DOM.instructions.textContent = 'Press START to begin';
     if (DOM.gameStats) DOM.gameStats.style.display = 'grid';
     if (DOM.startButton) {

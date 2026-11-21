@@ -95,7 +95,7 @@
 
 .topic-card-badge,
 .topic-choice-badge {
-  box-shadow: 0 8px 18px rgba(201, 161, 59, 0.16);
+  box-shadow: 0 8px 18px rgba(var(--enl-accent-rgb), 0.16);
 }
 
 /* ---------- LEVEL / GAME SELECTION ---------- */

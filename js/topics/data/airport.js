@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["airport"] = {
   "id": "airport",
   "title": "Airport Vocabulary",
-  "icon": "images/topics/airport.png",
+  "icon": "images/topics/app-airport-vocabulary.png",
   "description": "Essential words for navigating an airport and taking a flight",
   "englishVariant": "en-US",
   "levels": {

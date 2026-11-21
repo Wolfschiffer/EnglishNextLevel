@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["adjectives"] = {
   "id": "adjectives",
   "title": "Adjectives",
-  "icon": "images/topics/adjectives.png",
+  "icon": "images/topics/app-adjectives.png",
   "description": "Words that describe people, objects and situations",
   "englishVariant": "en-US",
   "levels": {

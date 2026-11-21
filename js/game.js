@@ -38,7 +38,9 @@ const SCREENS = {
     TOPIC_LEVEL: 'topicLevel',
     TOPIC_GAME_MENU: 'topicGameMenu',
     TOPIC_MATCH: 'topicMatch',
-    TOPIC_SPEAK: 'topicSpeak'
+    TOPIC_SPEAK: 'topicSpeak',
+    TOPIC_MEMORY: 'topicMemory',
+    KIDS_MENU: 'kidsMenu'
 };
 
 function isAppHistoryState(state) {
@@ -74,20 +76,26 @@ function pushBrowserState(screen) {
 function updatePhase2NavigationCopy(screen) {
     const wordsTitle = document.getElementById('words-nav-title');
     const wordsSubtitle = document.getElementById('words-nav-subtitle');
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+    const translate = (text) => window.EnglishNextLevelLocalization?.translateText?.(text, locale) || text;
 
     if (wordsTitle && wordsSubtitle) {
         if (screen === SCREENS.WORDS_SUBMENU) {
-            wordsTitle.textContent = 'SIMPLE VERBS';
-            wordsSubtitle.textContent = 'Choose a set';
+            wordsTitle.textContent = translate('Simple Verbs');
+            wordsSubtitle.textContent = translate('Choose a set');
         } else if (screen === SCREENS.WORDS_SUBMENU_PAST) {
-            wordsTitle.textContent = 'SIMPLE PAST';
-            wordsSubtitle.textContent = 'Choose a set';
+            wordsTitle.textContent = translate('Simple Verbs Past Tense');
+            wordsSubtitle.textContent = translate('Choose a set');
         } else if (screen === SCREENS.WORDS_MENU) {
-            wordsTitle.textContent = 'WORDS';
-            wordsSubtitle.textContent = 'Choose a word game';
+            wordsTitle.textContent = translate('Words').toUpperCase();
+            wordsSubtitle.textContent = translate('Choose a word game');
         }
     }
 }
+
+window.addEventListener('enl:locale-change', () => {
+    updatePhase2NavigationCopy(currentScreen);
+});
 
 // Função para mostrar a tela
 function showScreen(screen, options = {}) {
@@ -122,6 +130,9 @@ function showScreen(screen, options = {}) {
     if (currentScreen === SCREENS.TOPIC_SPEAK && screen !== SCREENS.TOPIC_SPEAK) {
         window.TopicSpeakGame?.leaveGame?.();
     }
+    if (currentScreen === SCREENS.TOPIC_MEMORY && screen !== SCREENS.TOPIC_MEMORY) {
+        window.TopicPictureMemory?.leaveGame?.();
+    }
 
     // Só esconde o auth-container se não for a tela de login
     if (!window.currentUser && !window.isGuest && screen !== SCREENS.LOGIN) {
@@ -149,8 +160,12 @@ function showScreen(screen, options = {}) {
     const topicGameMenu = document.getElementById('topic-game-menu-container');
     const topicMatch = document.getElementById('topic-match-container');
     const topicSpeak = document.getElementById('topic-speak-container');
+    const topicMemory = document.getElementById('topic-picture-memory-container');
+    const kidsMenu = document.getElementById('kids-menu-container');
     const simpleVerbsBtn = document.getElementById('simple-verbs-btn');
     const simpleVerbsPastBtn = document.getElementById('simple-verbs-past-btn');
+    const daysOfWeekBtn = document.getElementById('days-of-week-btn');
+    const monthsBtn = document.getElementById('months-btn');
     const spacedReviewOpenBtn = document.getElementById('spaced-review-open-btn');
     
     // Esconde todas
@@ -168,6 +183,8 @@ function showScreen(screen, options = {}) {
     if (topicGameMenu) topicGameMenu.style.display = 'none';
     if (topicMatch) topicMatch.style.display = 'none';
     if (topicSpeak) topicSpeak.style.display = 'none';
+    if (topicMemory) topicMemory.style.display = 'none';
+    if (kidsMenu) kidsMenu.style.display = 'none';
     
     // Mostra a tela escolhida
     switch(screen) {
@@ -203,6 +220,8 @@ function showScreen(screen, options = {}) {
             if (wordsMenu) wordsMenu.style.display = 'block';
             if (simpleVerbsBtn) simpleVerbsBtn.style.display = 'block';
             if (simpleVerbsPastBtn) simpleVerbsPastBtn.style.display = 'block';
+            if (daysOfWeekBtn) daysOfWeekBtn.style.display = 'block';
+            if (monthsBtn) monthsBtn.style.display = 'block';
             if (spacedReviewOpenBtn) spacedReviewOpenBtn.style.display = 'block';
             if (simpleVerbsSubmenu) simpleVerbsSubmenu.style.display = 'none';
             if (simpleVerbsPastSubmenu) simpleVerbsPastSubmenu.style.display = 'none';
@@ -212,7 +231,9 @@ function showScreen(screen, options = {}) {
         case SCREENS.WORDS_SUBMENU:
             if (wordsMenu) wordsMenu.style.display = 'block';
             if (simpleVerbsBtn) simpleVerbsBtn.style.display = 'none';
-            if (simpleVerbsPastBtn) simpleVerbsPastBtn.style.display = 'block';
+            if (simpleVerbsPastBtn) simpleVerbsPastBtn.style.display = 'none';
+            if (daysOfWeekBtn) daysOfWeekBtn.style.display = 'none';
+            if (monthsBtn) monthsBtn.style.display = 'none';
             if (spacedReviewOpenBtn) spacedReviewOpenBtn.style.display = 'none';
             if (simpleVerbsSubmenu) simpleVerbsSubmenu.style.display = 'block';
             if (simpleVerbsPastSubmenu) simpleVerbsPastSubmenu.style.display = 'none';
@@ -220,13 +241,15 @@ function showScreen(screen, options = {}) {
 
         case SCREENS.WORDS_SUBMENU_PAST:
             if (wordsMenu) wordsMenu.style.display = 'block';
-            if (simpleVerbsBtn) simpleVerbsBtn.style.display = 'block';
+            if (simpleVerbsBtn) simpleVerbsBtn.style.display = 'none';
             if (simpleVerbsPastBtn) simpleVerbsPastBtn.style.display = 'none';
+            if (daysOfWeekBtn) daysOfWeekBtn.style.display = 'none';
+            if (monthsBtn) monthsBtn.style.display = 'none';
             if (spacedReviewOpenBtn) spacedReviewOpenBtn.style.display = 'none';
             if (simpleVerbsSubmenu) simpleVerbsSubmenu.style.display = 'none';
             if (simpleVerbsPastSubmenu) simpleVerbsPastSubmenu.style.display = 'block';
             break;
-            
+
         case SCREENS.WORDS_GAME:
             if (vocab) {
                 vocab.style.display = 'block';
@@ -248,6 +271,11 @@ function showScreen(screen, options = {}) {
             }
             break;
 
+        case SCREENS.KIDS_MENU:
+            if (kidsMenu) kidsMenu.style.display = 'block';
+            window.KidsMode?.render?.();
+            break;
+
         case SCREENS.TOPIC_LEVEL:
             if (topicLevel) topicLevel.style.display = 'block';
             break;
@@ -262,6 +290,10 @@ function showScreen(screen, options = {}) {
 
         case SCREENS.TOPIC_SPEAK:
             if (topicSpeak) topicSpeak.style.display = 'block';
+            break;
+
+        case SCREENS.TOPIC_MEMORY:
+            if (topicMemory) topicMemory.style.display = 'block';
             break;
     }
     

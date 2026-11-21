@@ -5,12 +5,16 @@
    ========================================================= */
 
 body[data-screen="wordsGame"] {
-  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
   padding: clamp(12px, 2vw, 24px);
   background:
     radial-gradient(circle at 12% 8%, rgba(255,255,255,.12), transparent 28%),
-    radial-gradient(circle at 88% 10%, rgba(210,164,61,.09), transparent 24%),
-    linear-gradient(160deg, #466fa8 0%, #3b5f95 48%, #2f4e7d 100%);
+    radial-gradient(circle at 88% 10%, rgba(var(--enl-accent-rgb), .09), transparent 24%),
+    linear-gradient(160deg, var(--enl-primary-light) 0%, var(--enl-primary) 48%, var(--enl-primary-dark) 100%);
 }
 
 body[data-screen="wordsGame"]::before {
@@ -37,11 +41,16 @@ body[data-screen="wordsGame"] #category-container {
 
 body[data-screen="wordsGame"] #vocab-game-container.phase5b-words-game {
   position: relative;
-  width: 100%;
+  width: min(1120px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  align-self: center;
   margin: 0 !important;
   padding: 20px 22px 22px;
   overflow: visible;
-  border: 1px solid rgba(210,164,61,.38);
+  border: 1px solid rgba(var(--enl-accent-rgb), .38);
   border-radius: 28px;
   background: linear-gradient(180deg, rgba(255,255,255,.985) 0%, rgba(247,250,254,.985) 100%);
   box-shadow: 0 26px 70px rgba(13,29,53,.22);
@@ -80,8 +89,8 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-header.phase2-app-nav
   display: grid;
   place-items: center;
   border-radius: 13px;
-  color: #3b5f95;
-  background: rgba(70,111,168,.11);
+  color: var(--enl-primary);
+  background: rgba(var(--enl-primary-rgb), .11);
 }
 
 .phase5b-vocab-instruction-icon svg {
@@ -109,7 +118,7 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-header.phase2-app-nav
 }
 
 .phase5b-vocab-instruction-copy strong {
-  color: #14284a;
+  color: var(--enl-text-strong);
   font-size: .92rem;
   font-weight: 700;
   line-height: 1.35;
@@ -143,7 +152,7 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-header.phase2-app-nav
 }
 
 .phase5b-vocab-stat > strong {
-  color: #14284a;
+  color: var(--enl-text-strong);
   font-size: 1.03rem;
   font-weight: 850;
   line-height: 1.1;
@@ -192,8 +201,8 @@ body[data-screen="wordsGame"] #vocab-game-container[data-vocab-mode="past"] .voc
 body[data-screen="wordsGame"] #vocab-game-container .vocab-column h3 {
   margin: 0 0 11px !important;
   padding: 0 4px 10px;
-  border-bottom: 1px solid rgba(70,111,168,.13);
-  color: #315b91;
+  border-bottom: 1px solid rgba(var(--enl-primary-rgb), .13);
+  color: var(--enl-primary-dark);
   font-size: .76rem !important;
   font-weight: 850;
   letter-spacing: .11em;
@@ -202,7 +211,7 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-column h3 {
 
 body[data-screen="wordsGame"] #vocab-game-container .vocab-column:nth-child(2) h3 {
   color: #a77816;
-  border-bottom-color: rgba(210,164,61,.18);
+  border-bottom-color: rgba(var(--enl-accent-rgb), .18);
 }
 
 body[data-screen="wordsGame"] #vocab-game-container[data-vocab-mode="past"] .vocab-column:nth-child(2) h3 {
@@ -232,17 +241,17 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-item {
 }
 
 body[data-screen="wordsGame"] #vocab-game-container .vocab-item[role="button"]:focus-visible {
-  outline: 3px solid #315b91;
+  outline: 3px solid var(--enl-primary-dark);
   outline-offset: 3px;
   position: relative;
   z-index: 1;
 }
 
 body[data-screen="wordsGame"] #vocab-game-container .english-item[aria-pressed="true"] {
-  border-color: #b38f32;
-  background: #c9a13b;
-  color: #2f260e;
-  box-shadow: 0 0 0 3px rgba(201,161,59,.2);
+  border-color: var(--enl-accent-deep);
+  background: var(--enl-selection-background);
+  color: var(--enl-selection-foreground);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--enl-accent) 22%, transparent);
 }
 
 body[data-screen="wordsGame"] #vocab-game-container .english-item:not(.locked) {
@@ -262,26 +271,26 @@ body[data-screen="wordsGame"] #vocab-game-container .english-item:not(.locked):a
   }
 
   body[data-screen="wordsGame"] #vocab-game-container .portuguese-item:not(.locked):hover {
-    border-color: rgba(210,164,61,.72);
+    border-color: rgba(var(--enl-accent-rgb), .72);
     background: #fffdf7;
     box-shadow: 0 10px 22px rgba(156,113,26,.07);
     transform: translateY(-1px);
   }
 
   body[data-screen="wordsGame"] #vocab-game-container .english-item[aria-pressed="true"]:hover {
-    border-color: #b38f32;
-    background: #c9a13b;
-    color: #2f260e;
-    box-shadow: 0 0 0 3px rgba(201,161,59,.2);
+    border-color: var(--enl-accent-deep);
+    background: var(--enl-selection-background);
+    color: var(--enl-selection-foreground);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--enl-accent) 22%, transparent);
   }
 }
 
 body[data-screen="wordsGame"] #vocab-game-container .portuguese-item.drag-over,
 body[data-screen="wordsGame"] #vocab-game-container .english-item.drag-over {
-  border-color: #d2a43d !important;
-  background: #fff4d8 !important;
-  color: #72530e !important;
-  box-shadow: 0 0 0 3px rgba(210,164,61,.16), 0 12px 26px rgba(157,115,27,.09) !important;
+  border-color: var(--enl-accent) !important;
+  background: var(--enl-surface-soft) !important;
+  color: var(--enl-text-strong) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--enl-accent) 16%, transparent), 0 12px 26px rgba(20,40,74,.09) !important;
   transform: translateY(-1px) !important;
 }
 
@@ -313,9 +322,9 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-item.locked .vocab-au
   height: 27px !important;
   min-width: 27px !important;
   min-height: 27px !important;
-  border: 1px solid rgba(59,95,149,.28) !important;
+  border: 1px solid rgba(var(--enl-primary-rgb), .28) !important;
   background: rgba(255,255,255,.96) !important;
-  color: #315b91 !important;
+  color: var(--enl-primary-dark) !important;
   box-shadow: 0 4px 10px rgba(28,57,96,.07);
 }
 
@@ -323,7 +332,7 @@ body[data-screen="wordsGame"] #vocab-game-container .vocab-audio-btn svg,
 body[data-screen="wordsGame"] #vocab-game-container .vocab-item.locked .vocab-audio-btn svg {
   width: 13px !important;
   height: 13px !important;
-  stroke: #315b91 !important;
+  stroke: var(--enl-primary-dark) !important;
 }
 
 body[data-screen="wordsGame"] #vocab-game-container .english-item.locked .vocab-audio-btn {
@@ -373,7 +382,7 @@ body[data-screen="wordsGame"] #vocab-message.error {
 
 body[data-screen="wordsGame"] #vocab-message.win {
   color: #79580f;
-  border-color: rgba(210,164,61,.42);
+  border-color: rgba(var(--enl-accent-rgb), .42);
   background: rgba(255,248,229,.98);
 }
 
@@ -406,7 +415,7 @@ body[data-screen="wordsGame"] #vocab-message.win {
 .vocab-result-modal {
   width: min(400px, calc(100vw - 32px));
   padding: 26px 25px 24px;
-  border: 1px solid rgba(210,164,61,.38);
+  border: 1px solid rgba(var(--enl-accent-rgb), .38);
   border-radius: 28px;
   background: linear-gradient(180deg, rgba(255,255,255,.995) 0%, rgba(247,250,254,.995) 100%);
   box-shadow: 0 28px 70px rgba(12,28,51,.28);
@@ -434,8 +443,8 @@ body[data-screen="wordsGame"] #vocab-message.win {
 }
 
 .vocab-start-icon {
-  color: #d2a43d;
-  background: rgba(210,164,61,.12);
+  color: var(--enl-accent);
+  background: rgba(var(--enl-accent-rgb), .12);
 }
 
 .vocab-result-icon {
@@ -464,7 +473,7 @@ body[data-screen="wordsGame"] #vocab-message.win {
 .vocab-start-modal h2,
 .vocab-result-modal h2 {
   margin: 0 0 8px;
-  color: #14284a;
+  color: var(--enl-text-strong);
   font-size: 1.65rem;
   line-height: 1.1;
   letter-spacing: -.02em;
@@ -477,6 +486,38 @@ body[data-screen="wordsGame"] #vocab-message.win {
   color: #6e7f99;
   font-size: .92rem;
   line-height: 1.52;
+}
+
+.vocab-word-order-choice {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 auto 18px;
+  padding: 9px 13px 11px;
+  border: 1px solid #dbe4ef;
+  border-radius: 14px;
+  color: #526683;
+}
+
+.vocab-word-order-choice legend {
+  padding: 0 7px;
+  color: #7485a0;
+  font-size: .72rem;
+  font-weight: 800;
+}
+
+.vocab-word-order-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.vocab-word-order-choice input {
+  accent-color: #c99a32;
 }
 
 .vocab-start-btn,
@@ -495,7 +536,7 @@ body[data-screen="wordsGame"] #vocab-message.win {
 .vocab-start-btn,
 .vocab-result-primary {
   min-width: 160px;
-  border: 1px solid #d2a43d;
+  border: 1px solid var(--enl-accent);
   background: linear-gradient(180deg, #ddb459 0%, #ca9b33 100%);
   color: #fff;
   box-shadow: 0 12px 24px rgba(202,155,51,.20);
@@ -505,6 +546,13 @@ body[data-screen="wordsGame"] #vocab-message.win {
 .vocab-result-primary:hover,
 .vocab-result-secondary:hover {
   transform: translateY(-1px);
+}
+
+.vocab-start-btn:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  box-shadow: none;
+  transform: none;
 }
 
 /* ---------- Result modal ---------- */
@@ -538,7 +586,7 @@ body[data-screen="wordsGame"] #vocab-message.win {
 }
 
 .vocab-result-stats strong {
-  color: #14284a;
+  color: var(--enl-text-strong);
   font-size: 1.03rem;
   font-weight: 850;
 }
@@ -552,7 +600,7 @@ body[data-screen="wordsGame"] #vocab-message.win {
 .vocab-result-secondary {
   border: 1px solid #d7e0ec;
   background: #f3f6fa;
-  color: #315b91;
+  color: var(--enl-primary-dark);
 }
 
 
@@ -608,11 +656,11 @@ body[data-screen="wordsGame"] #vocab-message.win {
     transform: translateX(-50%);
     background: linear-gradient(
       180deg,
-      rgba(70,111,168,0) 0%,
-      rgba(70,111,168,.13) 15%,
-      rgba(210,164,61,.18) 50%,
-      rgba(70,111,168,.13) 85%,
-      rgba(70,111,168,0) 100%
+      rgba(var(--enl-primary-rgb), 0) 0%,
+      rgba(var(--enl-primary-rgb), .13) 15%,
+      rgba(var(--enl-accent-rgb), .18) 50%,
+      rgba(var(--enl-primary-rgb), .13) 85%,
+      rgba(var(--enl-primary-rgb), 0) 100%
     );
     pointer-events: none;
   }
@@ -627,7 +675,7 @@ body[data-screen="wordsGame"] #vocab-message.win {
     display: grid;
     place-items: center;
     transform: translateX(-50%);
-    border: 1px solid rgba(210,164,61,.25);
+    border: 1px solid rgba(var(--enl-accent-rgb), .25);
     border-radius: 50%;
     background: rgba(255,255,255,.96);
     color: #6f83a0;
@@ -814,7 +862,9 @@ body[data-screen="wordsGame"] #vocab-message.win {
 
   .vocab-result-overlay {
     padding: 12px;
-    align-items: flex-end;
+    align-items: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .vocab-start-modal,
@@ -822,6 +872,14 @@ body[data-screen="wordsGame"] #vocab-message.win {
     width: 100%;
     padding: 22px 18px 18px;
     border-radius: 25px 25px 18px 18px;
+  }
+
+  .vocab-result-modal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
   }
 
   .vocab-result-actions {

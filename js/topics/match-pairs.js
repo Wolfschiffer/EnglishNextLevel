@@ -92,12 +92,14 @@
 
   function createDeck(words) {
     const deck = [];
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+    const targetLanguage = locale.split('-')[0];
 
     words.forEach((word) => {
       deck.push({
         cardId: `${word.id}-en`,
         pairId: word.id,
-        language: 'en',
+        language: targetLanguage,
         text: word.english
       });
 
@@ -122,7 +124,10 @@
     if (levelLabel) {
       const label = state.level?.label || '';
       const count = state.level?.words?.length || 0;
-      levelLabel.textContent = `${label.toUpperCase()} · ${count} ${count === 1 ? 'WORD' : 'WORDS'}`;
+      const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+      const wordCount = window.EnglishNextLevelGameContent?.getWordCountLabel?.(count, locale) ||
+        `${count} ${count === 1 ? 'WORD' : 'WORDS'}`;
+      levelLabel.textContent = `${label.toLocaleUpperCase(locale)} · ${wordCount}`;
     }
     if (total) total.textContent = String(state.level?.words?.length || 0);
     if (matched) matched.textContent = String(state.matchedPairs);
@@ -139,6 +144,7 @@
 
     grid.innerHTML = '';
     grid.dataset.cardCount = String(state.cards.length);
+    grid.hidden = false;
     grid.classList.remove('is-reviewing');
     grid.removeAttribute('aria-hidden');
 
@@ -203,6 +209,16 @@
       null;
   }
 
+  function getVoiceForLocale(locale) {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    const target = String(locale || 'en-US').toLowerCase();
+    const language = target.split('-')[0];
+    return voices.find((voice) => voice.lang?.toLowerCase() === target) ||
+      voices.find((voice) => voice.lang?.toLowerCase().startsWith(`${language}-`)) ||
+      null;
+  }
+
   function playPronunciation(word, button) {
     if (!word || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
       if (button) {
@@ -214,9 +230,11 @@
 
     stopSpeech();
 
-    const locale = state.topic?.englishVariant || 'en-US';
+    const locale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || state.topic?.englishVariant || 'en-US';
     const utterance = new SpeechSynthesisUtterance(word.english);
-    const voice = getAmericanVoice(locale);
+    const voice = window.EnglishNextLevelLocalization
+      ? getVoiceForLocale(locale)
+      : getAmericanVoice(locale);
 
     utterance.lang = locale;
     utterance.rate = window.EnglishNextLevelAudio?.getVoiceRate?.() ?? 0.9;
@@ -240,6 +258,7 @@
     const list = $('topic-review-list');
     if (!list) return;
 
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
     list.innerHTML = '';
 
     (state.level?.words || []).forEach((word) => {
@@ -260,8 +279,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M3 9v6h4l5 4V5L7 9H3zm11.5 3a3.5 3.5 0 0 0-1.5-2.87v5.74A3.5 3.5 0 0 0 14.5 12zm-1.5-7.1v2.06a6 6 0 0 1 0 10.08v2.06a8 8 0 0 0 0-14.2z"/>
         </svg>`;
-      audioButton.setAttribute('aria-label', `Listen to ${word.english} in American English`);
-      audioButton.title = `Listen to ${word.english}`;
+      audioButton.setAttribute(
+        'aria-label',
+        window.EnglishNextLevelGameContent?.getSpeechLabel?.(word.english, locale) ||
+          ('Listen to ' + word.english + ' in American English')
+      );
+      audioButton.title = window.EnglishNextLevelGameContent?.getSpeechLabel?.(word.english, locale) ||
+        `Listen to ${word.english}`;
       audioButton.addEventListener('click', () => playPronunciation(word, audioButton));
 
       english.append(englishText, audioButton);
@@ -281,27 +305,32 @@
     const review = $('topic-match-review');
     if (review) {
       review.classList.remove('visible');
+      review.hidden = true;
       review.setAttribute('aria-hidden', 'true');
     }
 
     const grid = $('topic-match-grid');
     if (grid) {
+      grid.hidden = false;
       grid.classList.remove('is-reviewing');
       grid.removeAttribute('aria-hidden');
     }
   }
 
   function showReview() {
+    window.EnglishNextLevelTopicStats?.finalizeRound('match');
     renderReview();
 
     const grid = $('topic-match-grid');
     if (grid) {
+      grid.hidden = true;
       grid.classList.add('is-reviewing');
       grid.setAttribute('aria-hidden', 'true');
     }
 
     const review = $('topic-match-review');
     if (review) {
+      review.hidden = false;
       review.classList.add('visible');
       review.setAttribute('aria-hidden', 'false');
 
@@ -314,7 +343,6 @@
       }, 60);
     }
 
-    window.EnglishNextLevelTopicStats?.finalizeRound('match');
   }
 
   function startRound() {
@@ -339,9 +367,9 @@
   function handleCardClick(cardElement) {
     if (!state.started || state.inputLocked || cardIsUnavailable(cardElement)) return;
 
-    // English cards always pronounce their visible word when tapped/clicked.
-    // Portuguese cards intentionally stay silent so audio does not reveal the pair.
-    if (cardElement.dataset.language === 'en') {
+    // Cards in the selected course pronounce their visible word when tapped/clicked.
+    // Portuguese clue cards stay silent so audio does not reveal the pair.
+    if (cardElement.dataset.language !== 'pt') {
       const word = (state.level?.words || []).find((item) => item.id === cardElement.dataset.pairId);
       if (word) playPronunciation(word);
     }
@@ -437,6 +465,25 @@
     ensureFeedbackElement();
     state.topic = topic;
     state.level = level;
+    const locale = topic.englishVariant || 'en-US';
+    const courseName = window.EnglishNextLevelGameContent?.getLocaleName?.(locale) || 'English';
+    const copy = window.EnglishNextLevelGameContent?.getTopicGameCopy?.(locale, 'match');
+    const navTitle = document.querySelector?.('#topic-match-container .phase2-nav-copy strong');
+    const instruction = $('topic-match-instruction');
+    const startCopy = $('topic-match-start-overlay')?.querySelector('p');
+    const reviewCopy = $('topic-match-review')?.querySelector('.topic-review-success p');
+    if (navTitle && copy?.title) navTitle.textContent = copy.title;
+    if (instruction && copy?.instruction) instruction.textContent = copy.instruction;
+    if (startCopy && copy?.start) startCopy.textContent = copy.start;
+    if (reviewCopy && copy?.review) reviewCopy.textContent = copy.review;
+    document.querySelectorAll('#topic-match-container .topic-review-variant').forEach((label) => {
+      label.textContent = courseName;
+    });
+    const reviewLanguages = document.querySelectorAll('#topic-match-review .topic-review-column-labels span');
+    if (reviewLanguages[0]) reviewLanguages[0].textContent = courseName;
+    if (reviewLanguages[1]) {
+      reviewLanguages[1].textContent = window.EnglishNextLevelLocalization?.translateText?.('Português', locale) || 'Português';
+    }
     state.cards = createDeck(level.words);
     state.firstCard = null;
     state.secondCard = null;

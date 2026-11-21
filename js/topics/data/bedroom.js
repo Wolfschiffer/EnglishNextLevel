@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["bedroom"] = {
   "id": "bedroom",
   "title": "Bedroom Objects",
-  "icon": "images/topics/bedroom.png",
+  "icon": "images/topics/app-bedroom-objects.png",
   "description": "Furniture and objects commonly found in a bedroom",
   "englishVariant": "en-US",
   "levels": {

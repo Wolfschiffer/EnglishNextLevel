@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["feelings"] = {
   "id": "feelings",
   "title": "Feelings",
-  "icon": "images/topics/feelings.png",
+  "icon": "images/topics/app-feelings.png",
   "description": "Common emotions and ways to describe how you feel",
   "englishVariant": "en-US",
   "levels": {

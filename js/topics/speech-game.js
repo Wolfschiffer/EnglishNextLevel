@@ -1,7 +1,6 @@
 // ============================================
 // TOPICS — SPEAK
-// Phase 4: Portuguese prompt -> spoken English answer
-// American English (en-US) is the primary target.
+// Portuguese prompt -> spoken answer in the selected course language.
 // ============================================
 
 (function () {
@@ -72,7 +71,14 @@
     button.hidden = !shouldShow;
     button.disabled = !shouldShow;
     if (word) {
-      button.setAttribute('aria-label', `Listen to the English pronunciation for ${word.portuguese}`);
+      const locale = state.topic?.englishVariant || 'en-US';
+      const label = window.EnglishNextLevelGameContent?.getSpeechLabel?.(word.english, locale) ||
+        ('Listen to the English pronunciation for ' + word.portuguese);
+      button.setAttribute(
+        'aria-label',
+        label
+      );
+      button.title = label;
     }
   }
 
@@ -217,7 +223,10 @@
     if (topicTitle) topicTitle.textContent = state.topic?.title || 'Speak';
     if (levelLabel) {
       const label = state.level?.label || '';
-      levelLabel.textContent = `${label.toUpperCase()} · ${count} ${count === 1 ? 'WORD' : 'WORDS'}`;
+      const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+      const wordCount = window.EnglishNextLevelGameContent?.getWordCountLabel?.(count, locale) ||
+        `${count} ${count === 1 ? 'WORD' : 'WORDS'}`;
+      levelLabel.textContent = `${label.toLocaleUpperCase(locale)} · ${wordCount}`;
     }
     if (current) current.textContent = String(Math.min(state.currentIndex + 1, Math.max(count, 1)));
     if (total) total.textContent = String(count);
@@ -283,7 +292,8 @@
 
     form.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
-    setStatus('Type the English word below.');
+    const copy = window.EnglishNextLevelGameContent?.getTopicGameCopy?.(state.topic?.englishVariant || 'en-US', 'speak');
+    setStatus(copy?.typePrompt || 'Type the English word below.');
     input?.focus({ preventScroll: true });
   }
 
@@ -293,7 +303,10 @@
     const input = $('topic-speak-type-input');
     const answer = String(input?.value || '').trim();
     if (!word || !answer || state.currentWordResolved) {
-      if (!answer) setStatus('Type the English word first.', 'error');
+      if (!answer) {
+        const copy = window.EnglishNextLevelGameContent?.getTopicGameCopy?.(state.topic?.englishVariant || 'en-US', 'speak');
+        setStatus(copy?.typeRequired || 'Type the English word first.', 'error');
+      }
       input?.focus({ preventScroll: true });
       return;
     }
@@ -314,17 +327,19 @@
     clearPendingPronunciation();
     recognitionController.clearAcceptRecognitionTimer();
     state.acceptingRecognition = false;
-    state.currentWordResolved = false;
-    closeTypedAnswer();
-    syncTypedAnswerAvailability();
     stopSpeech();
 
     const word = currentWord();
     if (!word) {
+      closeTypedAnswer();
+      syncTypedAnswerAvailability();
       showReview();
       return;
     }
 
+    state.currentWordResolved = false;
+    closeTypedAnswer();
+    syncTypedAnswerAvailability();
     updateHeader();
     updatePreviewAudioVisibility();
 
@@ -365,6 +380,12 @@
     if (heard) heard.hidden = false;
   }
 
+  function getAnswerSpeechLabel(word) {
+    const locale = state.topic?.englishVariant || 'en-US';
+    return window.EnglishNextLevelGameContent?.getSpeechLabel?.(word?.english, locale) ||
+      ('Listen to ' + word?.english + ' in American English');
+  }
+
   function showCorrectResult(word, transcript, corrected = false) {
     state.currentWordResolved = true;
     closeTypedAnswer();
@@ -390,7 +411,7 @@
     const audio = $('topic-speak-audio');
     if (audio) {
       audio.disabled = false;
-      audio.setAttribute('aria-label', `Listen to ${word.english} in American English`);
+      audio.setAttribute('aria-label', getAnswerSpeechLabel(word));
     }
 
     // Keep one recognition session alive for the whole Speak visit. While the
@@ -448,7 +469,7 @@
     const audio = $('topic-speak-audio');
     if (audio) {
       audio.disabled = false;
-      audio.setAttribute('aria-label', `Listen to ${word.english} in American English`);
+      audio.setAttribute('aria-label', getAnswerSpeechLabel(word));
     }
 
     const reveal = $('topic-speak-reveal');
@@ -555,7 +576,7 @@
       audioButton.type = 'button';
       audioButton.className = 'topic-review-audio';
       audioButton.textContent = '🔊';
-      audioButton.setAttribute('aria-label', `Listen to ${word.english} in American English`);
+      audioButton.setAttribute('aria-label', getAnswerSpeechLabel(word));
       audioButton.addEventListener('click', () => playPronunciation(word, audioButton));
 
       english.append(englishText, audioButton);
@@ -657,6 +678,32 @@
     state.inSpeakScreen = true;
     state.topic = topic;
     state.level = level;
+    const locale = topic.englishVariant || 'en-US';
+    const courseName = window.EnglishNextLevelGameContent?.getLocaleName?.(locale) || 'English';
+    const copy = window.EnglishNextLevelGameContent?.getTopicGameCopy?.(locale, 'speak');
+    const navTitle = document.querySelector?.('#topic-speak-container .phase2-nav-copy strong');
+    const instruction = document.querySelector?.('.topic-speak-instruction');
+    const promptHelper = document.querySelector?.('#topic-speak-play-area .topic-speak-prompt-helper');
+    const status = $('topic-speak-status');
+    const fallbackText = $('topic-speak-fallback-text');
+    const reviewCopy = $('topic-speak-review')?.querySelector('.topic-review-success p');
+    if (navTitle && copy?.title) navTitle.textContent = copy.title;
+    if (instruction && copy?.instruction) instruction.textContent = copy.instruction;
+    if (promptHelper && copy?.prompt) promptHelper.textContent = copy.prompt;
+    if (status && copy?.status) status.textContent = copy.status;
+    if (fallbackText && copy?.fallback) fallbackText.textContent = copy.fallback;
+    if (reviewCopy && copy?.review) reviewCopy.textContent = copy.review;
+    const startCopy = $('topic-speak-start-overlay')?.querySelector('p');
+    if (startCopy && copy?.start) startCopy.textContent = copy.start;
+    const typeLabel = document.querySelector?.('label[for="topic-speak-type-input"]');
+    if (typeLabel && copy?.typeLabel) typeLabel.textContent = copy.typeLabel;
+    const previewDescription = document.querySelector?.('label[for="topic-speak-preaudio-toggle"] small');
+    const voiceDescription = document.querySelector?.('#topic-speak-settings-overlay .topic-speak-volume-control .topic-speak-setting-copy small');
+    if (previewDescription && copy?.settingsPreview) previewDescription.textContent = copy.settingsPreview;
+    if (voiceDescription && copy?.settingsVoice) voiceDescription.textContent = copy.settingsVoice;
+    document.querySelectorAll?.('#topic-speak-container .topic-review-variant')?.forEach((label) => {
+      label.textContent = courseName;
+    });
     state.words = shuffle(level.words);
     state.currentIndex = 0;
     state.started = false;

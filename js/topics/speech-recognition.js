@@ -188,7 +188,10 @@
         setRecognitionPhrases(state.recognition, currentWord());
         state.ignoreRecognitionUntil = Date.now() + 220;
         state.acceptingRecognition = true;
-        if (state.listening) setStatus('Listening… say the English word now.', 'listening');
+        if (state.listening) {
+          const language = window.EnglishNextLevelGameContent?.getLocaleName?.(state.topic?.englishVariant) || 'English';
+          setStatus('Listening… say the ' + language + ' word now.', 'listening');
+        }
       };
 
       if (delay > 0) {
@@ -285,9 +288,12 @@
       if (!unsupported || !mic) return;
 
       if (!SpeechRecognitionCtor) {
+        const language = window.EnglishNextLevelGameContent?.getLocaleName?.(state.topic?.englishVariant) || 'English';
         showFallback(
           'Voice recognition is not available in this browser.',
-          'Type your answer below, or show the answer and listen to its American English pronunciation.'
+          state.topic?.englishVariant && state.topic.englishVariant !== 'en-US'
+            ? 'Type your answer below, or show the answer and listen to its ' + language + ' pronunciation.'
+            : 'Type your answer below, or show the answer and listen to its American English pronunciation.'
         );
         setStatus('Voice recognition is unavailable here. Type your answer to keep playing.', 'error');
         return;
@@ -392,9 +398,12 @@
 
         if (['not-allowed', 'service-not-allowed'].includes(code)) {
           state.recognitionBlocked = true;
+          const language = window.EnglishNextLevelGameContent?.getLocaleName?.(state.topic?.englishVariant) || 'English';
           showFallback(
             'Microphone access is blocked.',
-            'Type your answer below, or show the answer and listen to its American English pronunciation.'
+            state.topic?.englishVariant && state.topic.englishVariant !== 'en-US'
+              ? 'Type your answer below, or show the answer and listen to its ' + language + ' pronunciation.'
+              : 'Type your answer below, or show the answer and listen to its American English pronunciation.'
           );
         }
 

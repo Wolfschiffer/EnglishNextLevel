@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["kitchen"] = {
   "id": "kitchen",
   "title": "Kitchen Objects",
-  "icon": "images/topics/kitchen.png",
+  "icon": "images/topics/app-kitchen-objects.png",
   "description": "Common objects and tools you use in the kitchen",
   "englishVariant": "en-US",
   "levels": {

@@ -4,7 +4,10 @@ function createAudioButton(text, context, position = 'left') {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `vocab-audio-btn ${position}`;
-    btn.setAttribute('aria-label', `Ouvir ${text}`);
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+    const speechLabel = window.EnglishNextLevelGameContent?.getSpeechLabel?.(text, locale) || `Listen to ${text}`;
+    btn.setAttribute('aria-label', speechLabel);
+    btn.title = speechLabel;
     btn.setAttribute('draggable', 'false');
     btn.style.touchAction = 'manipulation';
 
@@ -91,6 +94,7 @@ const vocabRightHeading = document.getElementById('vocab-right-heading');
 const vocabStartOverlay = document.getElementById('vocab-start-overlay');
 const vocabStartBtn = document.getElementById('vocab-start-btn');
 const vocabStartDescription = document.getElementById('vocab-start-description');
+const vocabWordOrderChoice = document.getElementById('vocab-word-order-choice');
 const vocabInstructionText = document.getElementById('vocab-instruction-text');
 const vocabGameContainer = document.getElementById('vocab-game-container');
 const vocabResultOverlay = document.getElementById('vocab-result-overlay');
@@ -211,10 +215,19 @@ function hideVocabularyStartModal(options) {
 function beginVocabularyGame() {
     if (vocabGameStarted) return;
 
+    const selectedWordOrder = document.querySelector('input[name="vocab-word-order"]:checked')?.value;
+    if (selectedWordOrder !== 'in-order' && selectedWordOrder !== 'shuffled') return;
+
+    if (selectedWordOrder === 'shuffled') {
+        currentEnglishWords = shuffleArray([...currentEnglishWords]);
+        currentPortugueseWords = shuffleArray([...currentPortugueseWords]);
+    }
+    renderVocabularyLists();
+
     // START é uma ativação explícita do usuário: libera os SFX legados e,
     // principalmente, prepara o mesmo sintetizador de voz usado pelo NUMBERS.
     ProgrammaticSfxEngine.primeFromUserGesture();
-    EnglishSpeechEngine.prime('en-US');
+    EnglishSpeechEngine.prime();
 
     vocabGameStarted = true;
     hideVocabularyStartModal({ preserveReturnFocus: false });
@@ -222,6 +235,11 @@ function beginVocabularyGame() {
 }
 
 vocabStartBtn?.addEventListener('click', beginVocabularyGame);
+document.querySelectorAll('input[name="vocab-word-order"]').forEach((option) => {
+    option.addEventListener('change', () => {
+        if (vocabStartBtn) vocabStartBtn.disabled = false;
+    });
+});
 
 function formatVocabularyTime(totalSeconds) {
     const mins = Math.floor(totalSeconds / 60);
@@ -292,17 +310,19 @@ function finishVocabularyGameStats() {
     }
     updateVocabularyStats();
 
-    window.EnglishNextLevelProgress?.recordWordsResult?.({
-        mode: currentVerbGameType,
-        score: vocabScore,
-        timeSeconds: vocabElapsedSeconds
-    });
+    if (currentVerbGameType === 'present' || currentVerbGameType === 'past') {
+        window.EnglishNextLevelProgress?.recordWordsResult?.({
+            mode: currentVerbGameType,
+            score: vocabScore,
+            timeSeconds: vocabElapsedSeconds
+        });
 
-    window.EnglishNextLevelSpacedReview?.trackCompletedSet?.({
-        mode: currentVerbGameType,
-        setId: currentVocabularySetId,
-        items: currentVocabularySourceData || []
-    });
+        window.EnglishNextLevelSpacedReview?.trackCompletedSet?.({
+            mode: currentVerbGameType,
+            setId: currentVocabularySetId,
+            items: currentVocabularySourceData || []
+        });
+    }
 }
 
 function handleVocabularyCorrectMatchFeedback() {
@@ -331,13 +351,15 @@ function startVocabularyGame(vocabularyDataParam = null, gameType = 'present') {
     vocabularyMatching.reset();
 
     // Usar dados específicos do jogo ou o padrão
-    const activeData = vocabularyDataParam || vocabularyDataVerbs1;
-    currentVocabularySourceData = activeData;
+    const sourceData = vocabularyDataParam || vocabularyDataVerbs1;
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+    const activeData = window.EnglishNextLevelGameContent?.localizeVerbSet?.(sourceData, locale, gameType) || sourceData;
+    currentVocabularySourceData = sourceData;
     vocabularyResultDialog.cancel();
     vocabularyResultDialog.hide();
 
     window.enlDebug?.(`📊 Tipo de jogo: ${gameType}`);
-    window.enlDebug?.(`📊 Usando ${activeData.length} verbos para este jogo`);
+    window.enlDebug?.(`📊 Usando ${activeData.length} palavras para este jogo`);
 
     currentEnglishWords = activeData.map(item => ({
         id: item.id, text: item.english, matched: false, locked: false
@@ -347,7 +369,15 @@ function startVocabularyGame(vocabularyDataParam = null, gameType = 'present') {
         id: item.id, text: item.portuguese, matched: false, locked: false
     }));
 
-    currentEnglishWords = shuffleArray([...currentEnglishWords]);
+    document.querySelectorAll('input[name="vocab-word-order"]').forEach((option) => {
+        option.checked = false;
+    });
+    const needsWordOrderChoice = activeData.length > 1;
+    if (vocabWordOrderChoice) {
+        vocabWordOrderChoice.hidden = !needsWordOrderChoice;
+        vocabWordOrderChoice.style.display = needsWordOrderChoice ? '' : 'none';
+    }
+    if (vocabStartBtn) vocabStartBtn.disabled = needsWordOrderChoice;
 
     // Garante que nenhum cronômetro de uma partida anterior continue rodando.
     if (vocabTimerInterval) {
@@ -369,18 +399,25 @@ function startVocabularyGame(vocabularyDataParam = null, gameType = 'present') {
     // Armazena o tipo do jogo para uso na renderização dos áudios
     currentVerbGameType = gameType;
 
-    // Os dois modos compartilham o mesmo layout; os títulos mudam conforme o jogo.
+    // Os modos de vocabulário compartilham o mesmo layout; os textos acompanham o idioma.
+    const localizedLabels = window.EnglishNextLevelGameContent?.getWordGameLabels?.(locale, gameType);
     if (gameType === 'past') {
-        if (vocabLeftHeading) vocabLeftHeading.textContent = 'SIMPLE PRESENT';
-        if (vocabRightHeading) vocabRightHeading.textContent = 'SIMPLE PAST';
-        if (vocabInstructionText) vocabInstructionText.textContent = 'Drag each present verb to its simple past form, or select a word and its match with Enter or Space.';
-        if (vocabStartDescription) vocabStartDescription.textContent = 'Match each present verb with its simple past form. Drag cards or use Enter/Space. The timer starts when you press START.';
+        if (vocabLeftHeading) vocabLeftHeading.textContent = localizedLabels?.leftHeading || 'SIMPLE PRESENT';
+        if (vocabRightHeading) vocabRightHeading.textContent = localizedLabels?.rightHeading || 'SIMPLE PAST';
+        if (vocabInstructionText) vocabInstructionText.textContent = localizedLabels?.instruction || 'Drag each present verb to its simple past form, or select a word and its match with Enter or Space.';
+        if (vocabStartDescription) vocabStartDescription.textContent = localizedLabels?.startDescription || 'Match each present verb with its simple past form. Drag cards or use Enter/Space. The timer starts when you press START.';
         if (vocabGameContainer) vocabGameContainer.dataset.vocabMode = 'past';
+    } else if (gameType === 'calendar') {
+        if (vocabLeftHeading) vocabLeftHeading.textContent = localizedLabels?.leftHeading || 'ENGLISH';
+        if (vocabRightHeading) vocabRightHeading.textContent = localizedLabels?.rightHeading || 'PORTUGUÊS';
+        if (vocabInstructionText) vocabInstructionText.textContent = localizedLabels?.instruction || 'Match each English word with its Portuguese meaning, or select a word and its pair with Enter or Space.';
+        if (vocabStartDescription) vocabStartDescription.textContent = localizedLabels?.startDescription || 'Match each English word with its Portuguese meaning. Drag cards or use Enter/Space. The timer starts when you press START.';
+        if (vocabGameContainer) vocabGameContainer.dataset.vocabMode = 'calendar';
     } else {
-        if (vocabLeftHeading) vocabLeftHeading.textContent = 'ENGLISH';
-        if (vocabRightHeading) vocabRightHeading.textContent = 'PORTUGUÊS';
-        if (vocabInstructionText) vocabInstructionText.textContent = 'Drag each English verb to its Portuguese meaning, or select a word and its match with Enter or Space.';
-        if (vocabStartDescription) vocabStartDescription.textContent = 'Match each English verb with its Portuguese meaning. Drag cards or use Enter/Space. The timer starts when you press START.';
+        if (vocabLeftHeading) vocabLeftHeading.textContent = localizedLabels?.leftHeading || 'ENGLISH';
+        if (vocabRightHeading) vocabRightHeading.textContent = localizedLabels?.rightHeading || 'PORTUGUÊS';
+        if (vocabInstructionText) vocabInstructionText.textContent = localizedLabels?.instruction || 'Drag each English verb to its Portuguese meaning, or select a word and its match with Enter or Space.';
+        if (vocabStartDescription) vocabStartDescription.textContent = localizedLabels?.startDescription || 'Match each English verb with its Portuguese meaning. Drag cards or use Enter/Space. The timer starts when you press START.';
         if (vocabGameContainer) vocabGameContainer.dataset.vocabMode = 'present';
     }
 
@@ -433,9 +470,15 @@ window.selectWordGame = function(gameType) {
         if (vocabNavSubtitle) {
             const match = String(gameType).match(/(\d+)$/);
             const setNumber = match ? match[1] : '';
-            vocabNavSubtitle.textContent = selected.type === 'past'
-                ? `Simple Past${setNumber ? ` ${setNumber}` : ''}`
-                : `Simple Verbs${setNumber ? ` ${setNumber}` : ''}`;
+            const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+            if (selected.title) {
+                vocabNavSubtitle.textContent = window.EnglishNextLevelLocalization?.translateText?.(selected.title, locale) || selected.title;
+            } else {
+                vocabNavSubtitle.textContent = window.EnglishNextLevelGameContent?.getWordGameModeTitle?.(locale, selected.type, setNumber) ||
+                    (selected.type === 'past'
+                        ? `Simple Past${setNumber ? ` ${setNumber}` : ''}`
+                        : `Simple Verbs${setNumber ? ` ${setNumber}` : ''}`);
+            }
         }
         // O roteador controla as telas e atualiza o histórico interno do navegador.
         navigateTo(SCREENS.WORDS_GAME);
@@ -478,6 +521,18 @@ bindWordsMenuButton(
     document.getElementById('simple-verbs-past-btn'),
     () => navigateTo(SCREENS.WORDS_SUBMENU_PAST),
     '📚 SIMPLE VERBS PAST clicado'
+);
+
+bindWordsMenuButton(
+    document.getElementById('days-of-week-btn'),
+    () => window.selectWordGame('calendarDays'),
+    '📚 DAYS OF THE WEEK clicado'
+);
+
+bindWordsMenuButton(
+    document.getElementById('months-btn'),
+    () => window.selectWordGame('calendarMonths'),
+    '📚 MONTHS clicado'
 );
 // Usar a seta ◀ do header para voltar
 

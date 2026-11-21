@@ -15,6 +15,7 @@
   body[data-screen="wordsSubmenu"] .mobile-bottom-nav,
   body[data-screen="wordsSubmenuPast"] .mobile-bottom-nav,
   body[data-screen="topicsMenu"] .mobile-bottom-nav,
+  body[data-screen="kidsMenu"] .mobile-bottom-nav,
   body[data-screen="topicLevel"] .mobile-bottom-nav,
   body[data-screen="topicGameMenu"] .mobile-bottom-nav {
     display: grid;
@@ -35,7 +36,7 @@
              calc(7px + env(safe-area-inset-bottom))
              max(10px, env(safe-area-inset-left));
     border: 0;
-    border-top: 1px solid rgba(210, 164, 61, 0.38);
+    border-top: 1px solid rgba(var(--enl-accent-rgb), 0.38);
     border-radius: 0;
     background: rgba(20, 40, 74, 0.985);
     box-shadow: 0 -10px 28px rgba(12, 30, 55, 0.18), inset 0 1px 0 rgba(255,255,255,0.055);
@@ -81,7 +82,7 @@
   .mobile-bottom-nav-button.is-active {
     background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.075));
     border-color: rgba(242, 200, 94, 0.14);
-    color: #f2c85e;
+    color: var(--enl-accent-soft);
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.055);
   }
 
@@ -90,7 +91,7 @@
   }
 
   .mobile-bottom-nav-button:focus-visible {
-    outline: 2px solid #f2c85e;
+    outline: 2px solid var(--enl-accent-soft);
     outline-offset: -2px;
   }
 
@@ -103,6 +104,7 @@
   body[data-screen="wordsSubmenu"],
   body[data-screen="wordsSubmenuPast"],
   body[data-screen="topicsMenu"],
+  body[data-screen="kidsMenu"],
   body[data-screen="topicLevel"],
   body[data-screen="topicGameMenu"] {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
@@ -131,6 +133,7 @@
   body[data-screen="wordsSubmenu"] #words-menu-settings-btn,
   body[data-screen="wordsSubmenuPast"] #words-menu-settings-btn,
   body[data-screen="topicsMenu"] #topics-menu-settings-btn,
+  body[data-screen="kidsMenu"] #kids-menu-settings-btn,
   body[data-screen="topicLevel"] #topic-level-settings-btn,
   body[data-screen="topicGameMenu"] #topic-game-menu-settings-btn {
     visibility: hidden !important;
@@ -147,6 +150,7 @@
     [data-screen="wordsSubmenu"],
     [data-screen="wordsSubmenuPast"],
     [data-screen="topicsMenu"],
+    [data-screen="kidsMenu"],
     [data-screen="topicLevel"],
     [data-screen="topicGameMenu"]
   ) {
@@ -161,6 +165,7 @@
     [data-screen="wordsSubmenu"],
     [data-screen="wordsSubmenuPast"],
     [data-screen="topicsMenu"],
+    [data-screen="kidsMenu"],
     [data-screen="topicLevel"],
     [data-screen="topicGameMenu"]
   ) .firebase-emulator-warning {

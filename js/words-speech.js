@@ -28,6 +28,16 @@ function getWordsAmericanVoice(locale = 'en-US') {
         null;
 }
 
+function getWordsVoiceForLocale(locale) {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices?.() || [];
+    const target = String(locale || 'en-US').toLowerCase();
+    const language = target.split('-')[0];
+    return voices.find((voice) => voice.lang?.toLowerCase() === target) ||
+        voices.find((voice) => voice.lang?.toLowerCase().startsWith(`${language}-`)) ||
+        null;
+}
+
 function stopWordsPronunciation() {
     if ('speechSynthesis' in window) {
         try {
@@ -55,9 +65,10 @@ function playVerbAudio(text, context) {
 
     try {
         // Match TOPICS/SPEAK, whose direct speech synthesis works on mobile.
+        const locale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || 'en-US';
         const utterance = new SpeechSynthesisUtterance(speechText);
-        const voice = getWordsAmericanVoice('en-US');
-        utterance.lang = 'en-US';
+        const voice = getWordsVoiceForLocale(locale);
+        utterance.lang = locale;
         utterance.rate = getWordsVoiceRate();
         utterance.volume = voiceVolume / 100;
         if (voice) utterance.voice = voice;
@@ -94,5 +105,6 @@ function playVerbAudio(text, context) {
 function preloadCurrentGameAudios() {
     // Read available voices without starting silent speech, which can behave
     // poorly on some mobile browsers.
-    getWordsAmericanVoice('en-US');
+    const locale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || 'en-US';
+    getWordsVoiceForLocale(locale);
 }

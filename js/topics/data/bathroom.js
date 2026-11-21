@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["bathroom"] = {
   "id": "bathroom",
   "title": "Bathroom Objects",
-  "icon": "images/topics/bathroom.png",
+  "icon": "images/topics/app-bathroom-objects.png",
   "description": "Everyday objects commonly found in the bathroom",
   "englishVariant": "en-US",
   "levels": {

@@ -248,6 +248,7 @@ function initWordsSettings() {
         'numbers-menu-settings-btn',
         'numbers-game-settings-btn',
         'topics-menu-settings-btn',
+        'kids-menu-settings-btn',
         'topic-level-settings-btn',
         'topic-game-menu-settings-btn',
         'topic-match-settings-btn'

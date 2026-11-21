@@ -268,6 +268,31 @@ const vocabularyDataPast10 = [
     { id: 9, english: "to send", portuguese: "sent" }
 ];
 
+const vocabularyDataDaysOfWeek = [
+    { id: 0, english: 'Monday', portuguese: 'segunda-feira' },
+    { id: 1, english: 'Tuesday', portuguese: 'terça-feira' },
+    { id: 2, english: 'Wednesday', portuguese: 'quarta-feira' },
+    { id: 3, english: 'Thursday', portuguese: 'quinta-feira' },
+    { id: 4, english: 'Friday', portuguese: 'sexta-feira' },
+    { id: 5, english: 'Saturday', portuguese: 'sábado' },
+    { id: 6, english: 'Sunday', portuguese: 'domingo' }
+];
+
+const vocabularyDataMonths = [
+    { id: 0, english: 'January', portuguese: 'janeiro' },
+    { id: 1, english: 'February', portuguese: 'fevereiro' },
+    { id: 2, english: 'March', portuguese: 'março' },
+    { id: 3, english: 'April', portuguese: 'abril' },
+    { id: 4, english: 'May', portuguese: 'maio' },
+    { id: 5, english: 'June', portuguese: 'junho' },
+    { id: 6, english: 'July', portuguese: 'julho' },
+    { id: 7, english: 'August', portuguese: 'agosto' },
+    { id: 8, english: 'September', portuguese: 'setembro' },
+    { id: 9, english: 'October', portuguese: 'outubro' },
+    { id: 10, english: 'November', portuguese: 'novembro' },
+    { id: 11, english: 'December', portuguese: 'dezembro' }
+];
+
 const vocabularyGameModes = {
     // Simple Verbs (present)
     verbs1: { data: vocabularyDataVerbs1, type: 'present' },
@@ -291,5 +316,13 @@ const vocabularyGameModes = {
     past7: { data: vocabularyDataPast7, type: 'past' },
     past8: { data: vocabularyDataPast8, type: 'past' },
     past9: { data: vocabularyDataPast9, type: 'past' },
-    past10: { data: vocabularyDataPast10, type: 'past' }
+    past10: { data: vocabularyDataPast10, type: 'past' },
+
+    // Calendar vocabulary
+    calendarDays: { data: vocabularyDataDaysOfWeek, type: 'calendar', title: 'Days of the Week' },
+    calendarMonths: { data: vocabularyDataMonths, type: 'calendar', title: 'Months' }
 };
+
+if (typeof window !== 'undefined') {
+    window.EnglishNextLevelVocabularyGameModes = vocabularyGameModes;
+}

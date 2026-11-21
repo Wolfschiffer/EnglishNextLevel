@@ -1,30 +1,38 @@
 // Shared speech and sound effect engines used by the main game and topic activities.
 
 // ============================================
-// MOTOR COMPARTILHADO DE VOZ (AMERICAN ENGLISH)
+// SHARED SPEECH OUTPUT
 // ============================================
-// A pronúncia falada deve usar um único caminho baseado na Web Speech API.
-// NUMBERS e WORDS usam este mesmo motor. TOPICS permanece congelado
-// durante a estabilização, embora também use a Web Speech API.
+// Spoken output follows the language selected for the interface. Numbers and
+// Words use this engine; Topics uses the same locale selection directly.
 const EnglishSpeechEngine = (() => {
     const DEFAULT_LANG = 'en-US';
     const DEFAULT_RATE = 0.9;
     let activeUtterance = null;
     let primed = false;
 
+    function getCurrentSpeechLocale() {
+        return window.EnglishNextLevelLocalization?.getSpeechLocale?.() || DEFAULT_LANG;
+    }
+
     function supported() {
         return 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
     }
 
-    function getAmericanVoice(lang = DEFAULT_LANG) {
+    function getVoiceForLocale(lang = getCurrentSpeechLocale()) {
         if (!supported()) return null;
         const voices = window.speechSynthesis.getVoices?.() || [];
         const target = String(lang || DEFAULT_LANG).toLowerCase();
+        const language = target.split('-')[0];
 
         return voices.find((voice) => voice.lang?.toLowerCase() === target) ||
-            voices.find((voice) => voice.lang?.toLowerCase().startsWith('en-us')) ||
-            voices.find((voice) => voice.lang?.toLowerCase().startsWith('en')) ||
+            voices.find((voice) => voice.lang?.toLowerCase().startsWith(`${language}-`)) ||
             null;
+    }
+
+    // Kept as a compatibility helper for older callers and existing settings tests.
+    function getAmericanVoice(lang = DEFAULT_LANG) {
+        return getVoiceForLocale(lang) || getVoiceForLocale(DEFAULT_LANG) || null;
     }
 
     function stop() {
@@ -37,7 +45,7 @@ const EnglishSpeechEngine = (() => {
         activeUtterance = null;
     }
 
-    function prime(lang = DEFAULT_LANG) {
+    function prime(lang = getCurrentSpeechLocale()) {
         if (primed || !supported()) return supported();
 
         try {
@@ -60,7 +68,7 @@ const EnglishSpeechEngine = (() => {
         const cleanText = String(text || '').trim();
         if (!cleanText || !supported()) return false;
 
-        const lang = options.lang || DEFAULT_LANG;
+        const lang = options.lang || getCurrentSpeechLocale();
         const configuredRate = window.EnglishNextLevelAudio?.getVoiceRate?.() ?? DEFAULT_RATE;
         const requestedRate = options.rate ?? configuredRate;
         const rate = Number.isFinite(Number(requestedRate)) ? Number(requestedRate) : DEFAULT_RATE;
@@ -74,7 +82,7 @@ const EnglishSpeechEngine = (() => {
 
         try {
             const utterance = new SpeechSynthesisUtterance(cleanText);
-            const voice = getAmericanVoice(lang);
+            const voice = getVoiceForLocale(lang);
             utterance.lang = lang;
             utterance.rate = Math.max(0.5, Math.min(1.5, rate));
             utterance.volume = volume;
@@ -106,7 +114,7 @@ const EnglishSpeechEngine = (() => {
         }
     }
 
-    return { supported, getAmericanVoice, prime, speak, stop };
+    return { supported, getAmericanVoice, getVoiceForLocale, prime, speak, stop };
 })();
 
 // Exposto para os módulos que precisarem compartilhar a mesma voz/configuração.
@@ -153,6 +161,55 @@ const ProgrammaticSfxEngine = (() => {
         envelope.connect(ctx.destination);
         oscillator.start(start);
         oscillator.stop(start + duration + 0.02);
+    }
+
+    function whoosh(ctx, { start, duration, gain }) {
+        const frameCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+
+        for (let index = 0; index < frameCount; index += 1) {
+            samples[index] = Math.random() * 2 - 1;
+        }
+
+        const source = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        const envelope = ctx.createGain();
+
+        source.buffer = buffer;
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2400, start);
+        filter.frequency.exponentialRampToValueAtTime(620, start + duration);
+        filter.Q.setValueAtTime(0.65, start);
+
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(Math.max(0.0001, gain), start + 0.008);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+        source.connect(filter);
+        filter.connect(envelope);
+        envelope.connect(ctx.destination);
+        source.start(start);
+        source.stop(start + duration + 0.01);
+    }
+
+    function uiTick(ctx, start, master) {
+        const oscillator = ctx.createOscillator();
+        const envelope = ctx.createGain();
+        const duration = 0.034;
+
+        oscillator.type = 'triangle';
+        oscillator.frequency.setValueAtTime(1480, start);
+        oscillator.frequency.exponentialRampToValueAtTime(780, start + duration);
+
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(Math.max(0.0001, master * 0.24), start + 0.002);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+        oscillator.connect(envelope);
+        envelope.connect(ctx.destination);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.01);
     }
 
     // Chrome mobile é mais confiável quando o AudioContext e um source node são
@@ -212,6 +269,14 @@ const ProgrammaticSfxEngine = (() => {
         const master = 0.28 * level;
 
         switch (effectType) {
+            case 'uiClick':
+                uiTick(ctx, now, master);
+                break;
+
+            case 'flip':
+                whoosh(ctx, { start: now, duration: 0.085, gain: master * 0.55 });
+                break;
+
             case 'correct':
                 tone(ctx, { frequency: 660, start: now, duration: 0.12, gain: master, type: 'sine' });
                 tone(ctx, { frequency: 880, start: now + 0.095, duration: 0.16, gain: master, type: 'sine' });
@@ -276,9 +341,39 @@ const ProgrammaticSfxEngine = (() => {
         }
     }
 
+    // Schedules the effect synchronously during a real tap/click. iOS browsers
+    // are more reliable when the sound nodes are created before the gesture ends.
+    function playFromUserGesture(type, volume = getGlobalSfxVolume() / 100) {
+        const level = Math.max(0, Math.min(1, Number(volume) || 0));
+        if (level <= 0) return false;
+
+        const ctx = getContext();
+        if (!ctx) return false;
+
+        if (ctx.state !== 'running') {
+            try {
+                const resumePromise = ctx.resume();
+                if (resumePromise && typeof resumePromise.catch === 'function') {
+                    resumePromise.catch((error) => {
+                        console.warn('SFX engine: resume from user gesture failed.', error);
+                    });
+                }
+            } catch (error) {
+                console.warn('SFX engine: could not resume from user gesture.', error);
+            }
+        }
+
+        try {
+            return scheduleEffect(ctx, type, level);
+        } catch (error) {
+            console.warn('SFX engine: gesture playback failed.', error);
+            return false;
+        }
+    }
+
     function getState() {
         return context?.state || 'not-created';
     }
 
-    return { supported, unlock, primeFromUserGesture, play, getState };
+    return { supported, unlock, primeFromUserGesture, play, playFromUserGesture, getState };
 })();

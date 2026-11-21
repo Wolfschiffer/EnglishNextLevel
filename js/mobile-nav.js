@@ -9,6 +9,7 @@
     'wordsSubmenu',
     'wordsSubmenuPast',
     'topicsMenu',
+    'kidsMenu',
     'topicLevel',
     'topicGameMenu'
   ]);
@@ -72,6 +73,7 @@
       'numbers-menu-settings-btn',
       'words-menu-settings-btn',
       'topics-menu-settings-btn',
+      'kids-menu-settings-btn',
       'topic-level-settings-btn',
       'topic-game-menu-settings-btn'
     ].map((id) => document.getElementById(id)).find(Boolean);

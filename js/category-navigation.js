@@ -2,7 +2,8 @@
     const categoryCards = [
         ['category-numbers', SCREENS.NUMBERS_MENU],
         ['category-words', SCREENS.WORDS_MENU],
-        ['category-topics', SCREENS.TOPICS_MENU]
+        ['category-topics', SCREENS.TOPICS_MENU],
+        ['category-kids', SCREENS.KIDS_MENU]
     ];
 
     categoryCards.forEach(([elementId, screen]) => {

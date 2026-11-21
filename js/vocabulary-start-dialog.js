@@ -66,13 +66,16 @@
       body?.classList.add('vocab-modal-open');
 
       const dialog = overlay.querySelector?.('[role="dialog"]');
+      const initialFocus = startButton?.disabled
+        ? dialog?.querySelector?.('input[name="vocab-word-order"]') || startButton
+        : startButton;
       if (dialog && typeof focusTrap?.trapDialogFocus === 'function') {
         releaseFocusTrap = focusTrap.trapDialogFocus(dialog, {
-          initialFocus: startButton,
+          initialFocus,
           onEscape: returnToWordsMenu
         }) || null;
       }
-      if (!releaseFocusTrap) scheduleFrame(() => startButton?.focus?.({ preventScroll: true }));
+      if (!releaseFocusTrap) scheduleFrame(() => initialFocus?.focus?.({ preventScroll: true }));
 
       if (typeof activeWindow.addEventListener === 'function') {
         popstateFocusHandler = handleBackFocus;

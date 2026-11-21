@@ -11,6 +11,13 @@
     gameType: null
   };
 
+  const LEVEL_WORDMARK_LOCALES = Object.freeze({
+    'en-US': 'en-US',
+    'es-ES': 'es-ES',
+    'it-IT': 'it-IT',
+    'fr-FR': 'fr-FR'
+  });
+
 
   function renderIcon(element, source, altText = '') {
     if (!element) return;
@@ -28,8 +35,21 @@
     element.textContent = source || '';
   }
 
+  function renderLevelWordmarks(locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US') {
+    const assetLocale = LEVEL_WORDMARK_LOCALES[locale] || 'en-US';
+    document.querySelectorAll('[data-level-wordmark]').forEach((image) => {
+      const level = image.dataset.levelWordmark;
+      const label = level === 'common' ? 'Common' : 'Expert';
+      const source = `images/topics/level-wordmarks/${level}-${assetLocale}.png`;
+      if (image.getAttribute('src') !== source) image.setAttribute('src', source);
+      image.alt = window.EnglishNextLevelLocalization?.translateText?.(label, locale) || label;
+    });
+  }
+
   function getTopic() {
-    return window.TOPICS_DATA?.[state.topicId] || null;
+    const topic = window.TOPICS_DATA?.[state.topicId] || null;
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+    return window.EnglishNextLevelGameContent?.localizeTopic?.(topic, locale) || topic;
   }
 
   function getLevel() {
@@ -58,14 +78,20 @@
     const level = getLevel();
     const volume = getVolume();
     if (!level || !volume) return null;
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+    const sourceBaseLabel = level.id === 'advanced' ? 'Expert' : (level.sourceLabel || level.label);
+    const baseLabel = level.id === 'advanced'
+      ? (window.EnglishNextLevelLocalization?.translateText?.('Expert', locale) || 'Expert')
+      : level.label;
 
     return {
       id: level.id,
       levelId: level.id,
       volumeId: volume.id,
-      baseLabel: level.label,
+      baseLabel,
+      sourceBaseLabel,
       volumeLabel: volume.label,
-      label: `${level.label} · ${volume.label}`,
+      label: `${baseLabel} · ${volume.label}`,
       wordCount: volume.words.length,
       words: volume.words
     };
@@ -76,15 +102,15 @@
     if (!grid) return;
 
     const width = window.innerWidth || document.documentElement.clientWidth || 1200;
-    const columns = width >= 1200 ? 4 : width >= 821 ? 3 : width >= 351 ? 2 : 1;
-    const gap = width <= 820 ? '12px' : '18px';
+    const columns = width >= 1100 ? 6 : width >= 821 ? 4 : width >= 380 ? 3 : 2;
+    const gap = width <= 820 ? '9px' : '14px';
 
     // Inline !important intentionally wins over legacy layout rules in style.css/topics.css.
     grid.style.setProperty('display', 'grid', 'important');
     grid.style.setProperty('grid-template-columns', `repeat(${columns}, minmax(0, 1fr))`, 'important');
     grid.style.setProperty('grid-auto-flow', 'row', 'important');
     grid.style.setProperty('width', '100%', 'important');
-    grid.style.setProperty('max-width', '1080px', 'important');
+    grid.style.setProperty('max-width', '1120px', 'important');
     grid.style.setProperty('gap', gap, 'important');
     grid.style.setProperty('margin-left', 'auto', 'important');
     grid.style.setProperty('margin-right', 'auto', 'important');
@@ -146,6 +172,7 @@
     const icon = document.getElementById('selected-topic-icon');
     const title = document.getElementById('selected-topic-title');
     const description = document.getElementById('selected-topic-description');
+    renderLevelWordmarks();
 
     renderIcon(icon, topic.icon, '');
     if (title) title.textContent = topic.title;
@@ -198,17 +225,46 @@
     const levelLabel = document.getElementById('game-menu-level-label');
     const volumeTitle = document.getElementById('topic-volume-step-title');
     const message = document.getElementById('topic-phase-message');
+    const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
 
     renderIcon(icon, topic.icon, '');
     if (title) title.textContent = topic.title;
     if (levelLabel) {
-      levelLabel.textContent = `${playableLevel.baseLabel.toUpperCase()} · ${playableLevel.volumeLabel.toUpperCase()} · ${playableLevel.wordCount} WORDS`;
+      const locale = window.EnglishNextLevelLocalization?.getActiveLocale?.() || 'en-US';
+      const wordCount = window.EnglishNextLevelGameContent?.getWordCountLabel?.(playableLevel.wordCount, locale) ||
+        `${playableLevel.wordCount} WORDS`;
+      levelLabel.textContent = `${playableLevel.baseLabel.toLocaleUpperCase(locale)} · ${playableLevel.volumeLabel.toLocaleUpperCase(locale)} · ${wordCount}`;
     }
-    if (volumeTitle) volumeTitle.textContent = `Choose a ${playableLevel.baseLabel} Volume`;
+    if (volumeTitle) {
+      volumeTitle.textContent = playableLevel.sourceBaseLabel === 'Common'
+        ? 'Choose a Common Volume'
+        : 'Choose an Expert Volume';
+    }
     if (message) {
       message.textContent = '';
       message.classList.remove('visible');
     }
+    const matchDescription = document.querySelector('[data-topic-game="match"] .topic-choice-description');
+    const speakDescription = document.querySelector('[data-topic-game="speak"] .topic-choice-description');
+    const memoryDescription = document.querySelector('[data-topic-game="memory"] .topic-choice-description');
+    const matchTitle = document.querySelector('[data-topic-game="match"] .topic-choice-title');
+    const speakTitle = document.querySelector('[data-topic-game="speak"] .topic-choice-title');
+    const memoryTitle = document.querySelector('[data-topic-game="memory"] .topic-choice-title');
+    const memoryButton = document.querySelector('[data-topic-game="memory"]');
+    const matchCopy = window.EnglishNextLevelGameContent?.getTopicGameCopy?.(locale, 'match');
+    const speakCopy = window.EnglishNextLevelGameContent?.getTopicGameCopy?.(locale, 'speak');
+    const memoryCopy = window.TopicPictureMemory?.getMenuCopy?.(locale);
+    const showMemory = Boolean(window.TopicPictureMemory?.canPlay?.(topic.id, playableLevel.levelId, playableLevel.volumeId));
+    if (memoryButton) {
+      memoryButton.hidden = !showMemory;
+      memoryButton.style.display = showMemory ? '' : 'none';
+    }
+    if (matchDescription) matchDescription.textContent = matchCopy?.selection || 'Match the English words with their Portuguese cards.';
+    if (speakDescription) speakDescription.textContent = speakCopy?.selection || 'Read the Portuguese word and say it in English.';
+    if (memoryDescription) memoryDescription.textContent = memoryCopy?.selection || 'Match each illustrated word with its identical card.';
+    if (matchTitle) matchTitle.textContent = matchCopy?.title || 'MATCH PAIRS';
+    if (speakTitle) speakTitle.textContent = speakCopy?.title || 'SPEAK';
+    if (memoryTitle) memoryTitle.textContent = memoryCopy?.title || 'PICTURE MEMORY';
 
     renderVolumeSelector();
   }
@@ -222,6 +278,11 @@
     renderTopicLevelScreen();
     navigate('topicLevel');
   }
+
+  window.addEventListener('enl:locale-change', () => {
+    renderTopicLevelScreen();
+    renderGameMenu();
+  });
 
   function selectLevel(levelId) {
     const topic = getTopic();
@@ -271,6 +332,17 @@
       }
       navigate('topicSpeak');
       window.TopicSpeakGame.prepare({ topic, level });
+      return;
+    }
+
+    if (gameType === 'memory') {
+      if (!window.TopicPictureMemory || typeof window.TopicPictureMemory.prepare !== 'function' ||
+          !window.TopicPictureMemory.canPlay(topic.id, level.levelId, level.volumeId)) {
+        console.error('TOPICS: Picture Memory is unavailable for this selection.');
+        return;
+      }
+      navigate('topicMemory');
+      window.TopicPictureMemory.prepare({ topic, level });
     }
   }
 

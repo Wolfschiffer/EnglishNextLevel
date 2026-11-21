@@ -2,7 +2,7 @@ window.ENL_TOPIC_DATA_PARTS = window.ENL_TOPIC_DATA_PARTS || {};
 window.ENL_TOPIC_DATA_PARTS["livingRoom"] = {
   "id": "livingRoom",
   "title": "Living Room Objects",
-  "icon": "images/topics/living-room.png",
+  "icon": "images/topics/app-living-room-objects.png",
   "description": "Furniture and objects used in the living room",
   "englishVariant": "en-US",
   "levels": {
@@ -211,11 +211,11 @@ window.ENL_TOPIC_DATA_PARTS["livingRoom"] = {
               ]
             },
             {
-              "id": "pouf",
-              "english": "pouf",
+              "id": "ottoman",
+              "english": "ottoman",
               "portuguese": "pufe / apoio para os pés",
               "accepted": [
-                "pouf"
+                "ottoman"
               ]
             },
             {
