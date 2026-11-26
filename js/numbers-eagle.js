@@ -189,7 +189,7 @@
                 if (direction === 1) context.scale(-1, 1);
                 context.scale(1.2, 1);
 
-                const size = currentAnimation === 'flap' ? 165 : 150;
+                const size = 150;
                 context.drawImage(image, -size / 2, -size, size, size);
                 context.restore();
             }

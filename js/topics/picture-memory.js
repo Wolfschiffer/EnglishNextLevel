@@ -60,6 +60,7 @@
     locked: false, started: false, loading: false, loadToken: 0,
     timer: null, flipTimeout: null, returnToKids: false
   };
+  let releaseResultFocus = null;
 
   function $(id) { return document.getElementById(id); }
   function getLocale() {
@@ -257,6 +258,13 @@
     if (panel) {
       panel.classList.toggle('is-final', isFinal);
       panel.hidden = false;
+      const dialog = panel.querySelector?.('.picture-memory-result');
+      if (dialog && typeof window.EnlKeyboardAccessibility?.trapDialogFocus === 'function') {
+        releaseResultFocus?.();
+        releaseResultFocus = window.EnlKeyboardAccessibility.trapDialogFocus(dialog, { initialFocus: next });
+      } else {
+        next?.focus?.({ preventScroll: true });
+      }
     }
     playSound('win');
   }
@@ -310,6 +318,8 @@
     }, 850);
   }
   async function beginRound(index) {
+    releaseResultFocus?.();
+    releaseResultFocus = null;
     const rounds = window.ENL_PICTURE_MEMORY_DATA?.rounds || [6, 6, 6, 6, 6];
     const token = ++state.loadToken;
     stopTimer();
@@ -398,6 +408,9 @@
     if (finalPanel) finalPanel.hidden = true;
   }
   function leaveGame() {
+    releaseResultFocus?.();
+    releaseResultFocus = null;
+    if ($('topic-memory-round-result')) $('topic-memory-round-result').hidden = true;
     window.EnglishNextLevelSpeech?.stop?.();
     state.loadToken += 1;
     state.loading = false;

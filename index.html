@@ -746,7 +746,8 @@
   <p id="topic-memory-feedback" class="picture-memory-feedback" role="status" aria-live="polite"></p>
   <div id="topic-picture-memory-grid" class="picture-memory-grid" aria-label="Picture memory cards"></div>
 
-  <section id="topic-memory-round-result" class="picture-memory-result" aria-live="polite" hidden>
+  <div id="topic-memory-round-result" class="picture-memory-result-overlay" hidden>
+  <section class="picture-memory-result" role="dialog" aria-modal="true" aria-labelledby="topic-memory-result-title" tabindex="-1">
     <div class="picture-memory-result-icon" aria-hidden="true">★</div>
     <div class="picture-memory-result-copy">
       <p class="topic-selection-kicker" id="topic-memory-result-round">ROUND COMPLETE</p>
@@ -757,6 +758,7 @@
       <button id="topic-memory-result-back" class="picture-memory-action picture-memory-action-secondary" type="button">BACK TO TOPIC</button>
     </div>
   </section>
+  </div>
 
   <div class="menu-footer"><p>From the ebook <strong>“English Next Level”</strong> by Mylena Machado</p></div>
 </div>

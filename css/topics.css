@@ -3166,8 +3166,20 @@
   outline-offset: 2px;
 }
 
-.picture-memory-result[hidden] {
+.picture-memory-result-overlay[hidden] {
   display: none !important;
+}
+
+.picture-memory-result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(8, 22, 44, 0.65);
 }
 
 .picture-memory-result {
@@ -3175,8 +3187,11 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  margin: 14px 0;
-  padding: 16px;
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 24px;
   border: 1px solid color-mix(in srgb, var(--memory-accent) 45%, var(--enl-border, #d6e0ee));
   border-radius: 18px;
   background: var(--memory-surface);
