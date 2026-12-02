@@ -1,5 +1,5 @@
 // Increment this when app-shell files change so returning visitors fetch the new build.
-const CACHE_NAME = 'enl-shell-v130';
+const CACHE_NAME = 'enl-shell-v131';
 
 const SHELL_ASSETS = [
     './',

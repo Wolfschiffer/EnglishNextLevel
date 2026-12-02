@@ -251,7 +251,9 @@
 
     utterance.onend = cleanup;
     utterance.onerror = cleanup;
+    window.speechSynthesis.resume?.();
     window.speechSynthesis.speak(utterance);
+    window.speechSynthesis.resume?.();
   }
 
   function renderReview() {

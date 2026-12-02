@@ -1005,7 +1005,7 @@ function resetGame() {
 async function startGame() {
     // START é uma interação explícita do usuário e é o melhor ponto para
     // preparar a saída de voz em navegadores móveis.
-    // WORDS TTS is activated directly by the user's tap on the pronunciation button.
+    EnglishSpeechEngine.prime();
     ProgrammaticSfxEngine.primeFromUserGesture();
 
     if (!DOM.game || gameActive || numbersRunStarting) {
