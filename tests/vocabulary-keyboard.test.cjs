@@ -184,18 +184,34 @@ test('index loads the Words matching module before the Words game', () => {
 
 test('selected vocabulary cards keep readable contrast when hovered', () => {
     const css = fs.readFileSync(path.join(__dirname, '../css/words-game.css'), 'utf8');
+    const themeCss = fs.readFileSync(path.join(__dirname, '../css/language-themes.css'), 'utf8');
     const selectedRule = css.match(/\.english-item\[aria-pressed="true"\]\s*\{([^}]*)\}/);
     const hoverRule = css.match(/\.english-item\[aria-pressed="true"\]:hover\s*\{([^}]*)\}/);
     assert.ok(selectedRule, 'selected cards should have a dedicated visual style');
     assert.ok(hoverRule, 'hover should preserve the selected card style');
 
-    const selectedForeground = selectedRule[1].match(/(?:^|[;\n])\s*color:\s*(#[\da-f]{6})/i)?.[1];
-    const selectedBackground = selectedRule[1].match(/(?:^|[;\n])\s*background:\s*(#[\da-f]{6})/i)?.[1];
-    const hoverForeground = hoverRule[1].match(/(?:^|[;\n])\s*color:\s*(#[\da-f]{6})/i)?.[1];
-    const hoverBackground = hoverRule[1].match(/(?:^|[;\n])\s*background:\s*(#[\da-f]{6})/i)?.[1];
+    const selectedForegroundToken = selectedRule[1].match(/(?:^|[;\n])\s*color:\s*var\((--[\w-]+)/)?.[1];
+    const selectedBackgroundToken = selectedRule[1].match(/(?:^|[;\n])\s*background:\s*var\((--[\w-]+)/)?.[1];
+    const hoverForegroundToken = hoverRule[1].match(/(?:^|[;\n])\s*color:\s*var\((--[\w-]+)/)?.[1];
+    const hoverBackgroundToken = hoverRule[1].match(/(?:^|[;\n])\s*background:\s*var\((--[\w-]+)/)?.[1];
 
-    assert.ok(selectedForeground && selectedBackground);
-    assert.ok(hoverForeground && hoverBackground);
-    assert.ok(contrastRatio(selectedForeground, selectedBackground) >= 4.5);
-    assert.ok(contrastRatio(hoverForeground, hoverBackground) >= 4.5);
+    assert.ok(selectedForegroundToken && selectedBackgroundToken);
+    assert.equal(hoverForegroundToken, selectedForegroundToken);
+    assert.equal(hoverBackgroundToken, selectedBackgroundToken);
+
+    const themeBlocks = [
+        themeCss.match(/:root\s*\{([^}]*)\}/)?.[1],
+        ...['es-ES', 'it-IT', 'fr-FR'].map((locale) =>
+            themeCss.match(new RegExp(`body\\[data-locale-tag="${locale}"\\]\\s*\\{([^}]*)\\}`))?.[1]
+        )
+    ];
+    assert.equal(themeBlocks.length, 4);
+
+    for (const [index, declarations] of themeBlocks.entries()) {
+        assert.ok(declarations, `theme ${index + 1} should define its palette`);
+        const foreground = declarations.match(new RegExp(`${selectedForegroundToken}:\\s*(#[\\da-f]{6})`, 'i'))?.[1];
+        const background = declarations.match(new RegExp(`${selectedBackgroundToken}:\\s*(#[\\da-f]{6})`, 'i'))?.[1];
+        assert.ok(foreground && background, `theme ${index + 1} should define selected-card colors`);
+        assert.ok(contrastRatio(foreground, background) >= 4.5, `theme ${index + 1} should keep readable contrast`);
+    }
 });

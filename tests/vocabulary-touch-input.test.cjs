@@ -111,7 +111,7 @@ test('touch move highlights an available English card under the pointer', () => 
     assert.equal(harness.clones[0].style.left, '30px');
     assert.equal(harness.clones[0].style.top, '70px');
     assert.equal(target.classList.contains('drag-over'), true);
-    assert.equal(target.style.backgroundColor, '#c9a13b');
+    assert.equal(target.style.backgroundColor, '');
 });
 
 test('touch end sends numeric IDs for an available Portuguese match and clears drag state', () => {

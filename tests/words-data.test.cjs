@@ -54,24 +54,31 @@ test('each simple-past set stays aligned with its corresponding verb set', () =>
     }
 });
 
-test('all twenty Words menu modes point to the matching data set and game type', () => {
+test('all Words menu modes point to the matching data set and game type', () => {
     const { sets, modes } = loadVocabularySets();
     const modeNames = Object.keys(modes);
 
-    assert.equal(modeNames.length, 20);
+    assert.equal(modeNames.length, 22);
     for (let index = 0; index < 10; index += 1) {
         assert.equal(modes[`verbs${index + 1}`].type, 'present');
         assert.deepEqual(modes[`verbs${index + 1}`].data, sets[index]);
         assert.equal(modes[`past${index + 1}`].type, 'past');
         assert.deepEqual(modes[`past${index + 1}`].data, sets[index + 10]);
     }
+    assert.equal(modes.calendarDays.type, 'calendar');
+    assert.equal(modes.calendarDays.title, 'Days of the Week');
+    assert.equal(modes.calendarDays.data.length, 7);
+    assert.equal(modes.calendarMonths.type, 'calendar');
+    assert.equal(modes.calendarMonths.title, 'Months');
+    assert.equal(modes.calendarMonths.data.length, 12);
 });
 
 test('index loads vocabulary data before the Words module and game logic', () => {
     const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
     const dataScript = html.indexOf('<script src="js/words-data.js"></script>');
     const vocabularyScript = html.indexOf('<script src="js/vocabulary-game.js"></script>');
-    const gameScript = html.indexOf('<script src="js/game.js"></script>');
+    const gameScriptMatch = html.match(/<script src="js\/game\.js(?:\?[^"]*)?"><\/script>/);
+    const gameScript = gameScriptMatch ? html.indexOf(gameScriptMatch[0]) : -1;
 
     assert.notEqual(dataScript, -1, 'index should load words-data.js');
     assert.notEqual(vocabularyScript, -1, 'index should load vocabulary-game.js');
@@ -80,7 +87,7 @@ test('index loads vocabulary data before the Words module and game logic', () =>
     assert.ok(vocabularyScript < gameScript, 'vocabulary-game.js must load before game.js');
 });
 
-test('all twenty Words menu cards have a data mode for JavaScript activation', () => {
+test('all Words menu cards have a data mode for JavaScript activation', () => {
     const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
     const cardModes = [...html.matchAll(/class="game-card" data-words-mode="([^"]+)"/g)]
         .map((match) => match[1]);

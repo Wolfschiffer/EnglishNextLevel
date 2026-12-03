@@ -391,7 +391,7 @@ function createNavigationBrowserContext() {
 test('core browser scripts load together in the same global environment', () => {
     const { context, loadHandlers, timers, loadScript } = createBrowserContext();
     const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    const htmlScripts = [...indexHtml.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1]);
+    const htmlScripts = [...indexHtml.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1].split('?')[0]);
     const coreOrderInHtml = htmlScripts.filter((script) => CORE_SCRIPTS.includes(script));
     const audioSettingsIndex = htmlScripts.indexOf('js/audio-settings.js');
     const gameIndex = htmlScripts.indexOf('js/game.js');

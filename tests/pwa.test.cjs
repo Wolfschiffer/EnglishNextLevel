@@ -32,13 +32,13 @@ test('PWA manifest stays relative to the GitHub Pages project path', () => {
     }
 });
 
-test('service worker shell cache references only files that exist in the repository', () => {
+test('service worker shell references existing files and keeps Picture Memory artwork on demand', () => {
     const assetsBlock = worker.match(/const SHELL_ASSETS = \[([\s\S]*?)\];/);
     assert.ok(assetsBlock, 'service worker must define its static app shell');
     const assets = [...assetsBlock[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
 
     for (const asset of assets) {
-        const localPath = path.resolve(root, asset.replace(/^\.\//, ''));
+        const localPath = path.resolve(root, asset.replace(/^\.\//, '').split('?')[0]);
         assert.ok(localPath === root || localPath.startsWith(`${root}${path.sep}`), `${asset} must stay in the app`);
         assert.ok(fs.existsSync(localPath), `cached app asset must exist: ${asset}`);
     }
@@ -49,18 +49,16 @@ test('service worker shell cache references only files that exist in the reposit
             ? collectImageFiles(entryPath)
             : [path.relative(root, entryPath).split(path.sep).join('/')];
     });
-    const unusedDuplicateImages = new Set([
-        'images/eagle-logo.png.png',
-        'images/icon-numbers.png',
-        'images/icon-topics.png',
-        'images/icon-words.png'
-    ]);
-    const allImages = collectImageFiles(path.join(root, 'images'))
-        .filter((asset) => !unusedDuplicateImages.has(asset))
-        .map((asset) => `./${asset}`)
-        .sort();
     const cachedImages = assets.filter((asset) => asset.startsWith('./images/')).sort();
-    assert.deepEqual(cachedImages, allImages, 'every local image should be available after a fresh offline install');
+    const pictureMemoryAssets = collectImageFiles(path.join(root, 'images/picture-memory'));
+    assert.ok(pictureMemoryAssets.some((asset) => asset.endsWith('.webp')));
+    assert.equal(
+        cachedImages.some((asset) => asset.includes('/images/picture-memory/')),
+        false,
+        'large card art should not be downloaded during a fresh mobile install'
+    );
+    assert.match(worker, /const isStaticAsset = \['script', 'style', 'image', 'font', 'manifest'\]/);
+    assert.match(worker, /await cache\.put\(request, response\.clone\(\)\)/);
 });
 
 test('service worker shell cache includes every local JavaScript and stylesheet loaded by index.html', () => {

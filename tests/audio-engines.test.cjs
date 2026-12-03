@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const projectRoot = path.join(__dirname, '..');
 
-function createHarness({ speechSupported = true } = {}) {
+function createHarness({ speechSupported = true, locale = null, voices = [{ lang: 'en-US', name: 'Test US voice' }] } = {}) {
     const spoken = [];
     let cancelCount = 0;
     let oscillatorCount = 0;
@@ -54,12 +54,13 @@ function createHarness({ speechSupported = true } = {}) {
         AudioContext: FakeAudioContext,
         SpeechSynthesisUtterance: FakeUtterance,
         speechSynthesis: speechSupported ? {
-            getVoices: () => [{ lang: 'en-US', name: 'Test US voice' }],
+            getVoices: () => voices,
             cancel() { cancelCount += 1; },
             speak(utterance) { spoken.push(utterance); },
             resume() {}
         } : undefined
     };
+    if (locale) window.EnglishNextLevelLocalization = { getSpeechLocale: () => locale };
     window.EnglishNextLevelAudio = { getVoiceRate: () => 1.3 };
     if (!speechSupported) delete window.speechSynthesis;
 
@@ -115,6 +116,30 @@ test('speech engine uses the shared rate when an activity does not override it',
     assert.equal(harness.spoken[0].rate, 1.3);
 });
 
+test('speech engine uses the selected interface locale and its installed voice', () => {
+    const harness = createHarness({
+        locale: 'es-ES',
+        voices: [{ lang: 'en-US', name: 'US voice' }, { lang: 'es-ES', name: 'Spanish voice' }]
+    });
+
+    harness.engines.speech.speak('hello');
+
+    assert.equal(harness.spoken[0].lang, 'es-ES');
+    assert.equal(harness.spoken[0].voice.name, 'Spanish voice');
+});
+
+test('speech engine does not force an English voice when the selected locale is unavailable', () => {
+    const harness = createHarness({
+        locale: 'it-IT',
+        voices: [{ lang: 'en-US', name: 'US voice' }]
+    });
+
+    harness.engines.speech.speak('hello');
+
+    assert.equal(harness.spoken[0].lang, 'it-IT');
+    assert.equal(harness.spoken[0].voice, undefined);
+});
+
 test('sound effect engine unlocks and schedules a supported effect', async () => {
     const harness = createHarness();
 
@@ -125,17 +150,28 @@ test('sound effect engine unlocks and schedules a supported effect', async () =>
     assert.equal(harness.oscillatorCount, 3, 'priming and the two-tone effect use three oscillators total');
 });
 
+test('sound effects can be scheduled synchronously inside a user gesture', () => {
+    const harness = createHarness();
+
+    assert.equal(harness.engines.sfx.playFromUserGesture('correct', 0.5), true);
+    assert.equal(harness.engines.sfx.getState(), 'running');
+    assert.equal(harness.oscillatorCount, 2, 'both tones are scheduled before the gesture handler returns');
+});
+
 test('index loads audio and game scripts in dependency order', () => {
     const html = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
+    const localizationScript = html.indexOf('<script src="js/app-localization.js"></script>');
     const audioScript = html.indexOf('<script src="js/audio-engines.js"></script>');
     const settingsScript = html.indexOf('<script src="js/audio-settings.js"></script>');
     const wordsSpeechScript = html.indexOf('<script src="js/words-speech.js"></script>');
     const vocabularyTouchScript = html.indexOf('<script src="js/vocabulary-touch-input.js"></script>');
     const vocabularyScript = html.indexOf('<script src="js/vocabulary-game.js"></script>');
-    const gameScript = html.indexOf('<script src="js/game.js"></script>');
+    const gameScriptMatch = html.match(/<script src="js\/game\.js(?:\?[^\"]*)?"><\/script>/);
+    const gameScript = gameScriptMatch ? html.indexOf(gameScriptMatch[0]) : -1;
     const numbersScript = html.indexOf('<script src="js/numbers-game.js"></script>');
 
     assert.notEqual(audioScript, -1, 'index should load audio-engines.js');
+    assert.notEqual(localizationScript, -1, 'index should load the locale manager');
     assert.notEqual(settingsScript, -1, 'index should load audio-settings.js');
     assert.notEqual(wordsSpeechScript, -1, 'index should load words-speech.js');
     assert.notEqual(vocabularyTouchScript, -1, 'index should load vocabulary-touch-input.js');
@@ -143,6 +179,7 @@ test('index loads audio and game scripts in dependency order', () => {
     assert.notEqual(gameScript, -1, 'index should load game.js');
     assert.notEqual(numbersScript, -1, 'index should load numbers-game.js');
     assert.ok(audioScript < settingsScript, 'audio-engines.js must load before audio-settings.js');
+    assert.ok(localizationScript < audioScript, 'locale manager must load before speech engines');
     assert.ok(settingsScript < wordsSpeechScript, 'audio-settings.js must load before words-speech.js');
     assert.ok(wordsSpeechScript < vocabularyScript, 'words-speech.js must load before vocabulary-game.js');
     assert.ok(vocabularyTouchScript < vocabularyScript, 'vocabulary-touch-input.js must load before vocabulary-game.js');

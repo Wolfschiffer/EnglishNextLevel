@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { create } = require('../js/vocabulary-result-dialog.js');
 
-function createHarness({ gameType = 'present', inWordsGame = true, startOverlayActive = false } = {}) {
+function createHarness({ gameType = 'present', inWordsGame = true, startOverlayActive = false, activeLocale = 'en-US' } = {}) {
     let wordsGameActive = inWordsGame;
     const classes = new Set();
     const bodyClasses = new Set();
@@ -91,6 +91,7 @@ function createHarness({ gameType = 'present', inWordsGame = true, startOverlayA
         getScore: () => 1234,
         getElapsedSeconds: () => 61,
         getGameType: () => gameType,
+        getActiveLocale: () => activeLocale,
         activeWindow,
         getBackFocusTarget: () => returnFocusMenuCard,
         formatTime: (seconds) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`,
@@ -130,7 +131,7 @@ test('result dialog shows the present mode result, traps focus, and releases the
     assert.equal(harness.values.matches, '10/10');
     assert.equal(harness.values.score, '1,234');
     assert.equal(harness.values.time, '01:01');
-    assert.equal(harness.values.subtitle, 'You matched every English verb with its Portuguese meaning.');
+    assert.equal(harness.values.subtitle, 'You completed all the pairs.');
     assert.equal(harness.classes.has('active'), true);
     assert.equal(harness.overlay['aria-hidden'], 'false');
     assert.equal(harness.bodyClasses.has('vocab-modal-open'), true);
@@ -153,6 +154,20 @@ test('result dialog uses the simple-past message and leaves the start overlay bo
 
     assert.equal(harness.values.subtitle, 'You matched every present verb with its simple past form.');
     assert.equal(harness.bodyClasses.has('vocab-modal-open'), true);
+});
+
+test('result subtitle follows the selected interface language', () => {
+    const expected = {
+        'es-ES': 'Has completado todas las parejas.',
+        'it-IT': 'Hai completato tutte le coppie.',
+        'fr-FR': 'Vous avez terminé toutes les paires.'
+    };
+
+    for (const [locale, translated] of Object.entries(expected)) {
+        const harness = createHarness({ activeLocale: locale });
+        harness.dialog.show();
+        assert.equal(harness.values.subtitle, translated);
+    }
 });
 
 test('result dialog refuses to open outside Words and cancels an older queued result', () => {

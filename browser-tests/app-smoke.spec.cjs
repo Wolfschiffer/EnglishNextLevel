@@ -82,6 +82,7 @@ test('guest can navigate between the home, Words, and Topics screens on mobile',
     await page.locator('#simple-verbs-submenu .game-card[data-words-mode="verbs1"]').click();
     await expect(page.locator('#vocab-game-container')).toBeVisible();
     await expect(page.locator('#vocab-start-overlay')).toHaveAttribute('aria-hidden', 'false');
+    await page.locator('input[name="vocab-word-order"][value="in-order"]').check();
     await page.locator('#vocab-start-btn').click();
     await expect(page.locator('#vocab-start-overlay')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('#english-words-list .english-item')).toHaveCount(10);
@@ -158,6 +159,7 @@ test('guest home, Words, and Numbers screens fit common viewport widths', async 
     await page.setViewportSize(mobileViewport);
     await page.locator('#simple-verbs-btn').click();
     await page.locator('#simple-verbs-submenu .game-card[data-words-mode="verbs1"]').click();
+    await page.locator('input[name="vocab-word-order"][value="in-order"]').check();
     await page.locator('#vocab-start-btn').click();
     await expectNoHorizontalOverflowAtWidths(page, viewportWidths);
 

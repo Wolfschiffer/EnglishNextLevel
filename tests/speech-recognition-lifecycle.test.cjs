@@ -421,11 +421,15 @@ test('Speak keeps Type Answer available after advancing to the second word', () 
 
     const typeAnswer = harness.elements.get('topic-speak-type-toggle');
     assert.equal(typeAnswer.hidden, false);
+    const firstWord = harness.elements.get('topic-speak-portuguese').textContent;
+    assert.ok(['ralador', 'concha'].includes(firstWord));
 
     harness.elements.get('topic-speak-reveal').dispatch('click');
     harness.advanceBy(3200);
 
-    assert.equal(harness.elements.get('topic-speak-portuguese').textContent, 'concha');
+    const secondWord = harness.elements.get('topic-speak-portuguese').textContent;
+    assert.ok(['ralador', 'concha'].includes(secondWord));
+    assert.notEqual(secondWord, firstWord);
     assert.equal(typeAnswer.hidden, false);
     assert.equal(typeAnswer.disabled, false);
 });

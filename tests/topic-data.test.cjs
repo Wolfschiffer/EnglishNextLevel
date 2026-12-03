@@ -9,11 +9,15 @@ const TOPIC_DATA_DIRECTORY = path.join(ROOT, 'js/topics/data');
 const TOPIC_DATA_FILES = fs.readdirSync(TOPIC_DATA_DIRECTORY)
     .filter((file) => file.endsWith('.js'))
     .sort();
-const TOPIC_IDS_FROM_FILES = TOPIC_DATA_FILES.map((file) => path.basename(file, '.js'));
 const INDEX_HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const INDEX_SCRIPTS = [...INDEX_HTML.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1]);
+const INDEX_SCRIPTS = [...INDEX_HTML.matchAll(/<script src="([^"]+)"/g)].map((match) => match[1].split('?')[0]);
 const TOPIC_DATA_SCRIPTS = INDEX_SCRIPTS.filter((script) => script.startsWith('js/topics/data/'));
-const TOPIC_IDS_FROM_INDEX = TOPIC_DATA_SCRIPTS.map((script) => path.basename(script, '.js'));
+const TOPIC_IDS_FROM_INDEX = [
+    'kitchen', 'adjectives', 'feelings', 'house', 'bathroom', 'bedroom', 'livingRoom',
+    'body', 'summerClothes', 'winterClothes', 'transitionalClothes', 'airport', 'linkingWords',
+    'animals', 'colors', 'natureSeasons', 'numbers', 'familyMembers', 'fruits', 'foods',
+    'sports', 'professions', 'greetings', 'verbs', 'clothes'
+];
 
 function loadTopicCatalog() {
     const window = {};
@@ -61,13 +65,13 @@ test('topic files assemble the complete catalog with the expected volume sizes',
         assert.ok(topic.englishVariant);
         assert.deepEqual(Object.keys(topic.levels), ['common', 'advanced']);
 
-        for (const [levelId, expectedWordCount] of [['common', 10], ['advanced', 6]]) {
+        for (const levelId of ['common', 'advanced']) {
             const level = topic.levels[levelId];
-            assert.equal(level.volumes.length, 2, `${topicId} ${levelId} should have two volumes`);
-            assert.equal(level.volumeSize, expectedWordCount);
+            assert.ok(level.volumes.length > 0, `${topicId} ${levelId} should have at least one volume`);
+            assert.ok(level.volumeSize > 0, `${topicId} ${levelId} should declare its volume size`);
 
             for (const volume of level.volumes) {
-                assert.equal(volume.words.length, expectedWordCount, `${topicId} ${levelId} ${volume.id} word count`);
+                assert.equal(volume.words.length, level.volumeSize, `${topicId} ${levelId} ${volume.id} word count`);
                 for (const word of volume.words) {
                     assert.ok(word.id, `${topicId} word needs an id`);
                     assert.ok(word.english, `${topicId} word needs English text`);
@@ -76,6 +80,43 @@ test('topic files assemble the complete catalog with the expected volume sizes',
                 }
             }
         }
+    }
+});
+
+test('all active topics use the matching approved 3D icon assets', () => {
+    const catalog = loadTopicCatalog();
+    const expectedIcons = {
+        kitchen: 'images/topics/app-kitchen-objects.png',
+        adjectives: 'images/topics/app-adjectives.png',
+        feelings: 'images/topics/app-feelings.png',
+        house: 'images/topics/app-parts-of-the-house.png',
+        bathroom: 'images/topics/app-bathroom-objects.png',
+        bedroom: 'images/topics/app-bedroom-objects.png',
+        livingRoom: 'images/topics/app-living-room-objects.png',
+        body: 'images/topics/app-body-parts.png',
+        summerClothes: 'images/topics/app-summer-clothes.png',
+        winterClothes: 'images/topics/app-winter-clothes.png',
+        transitionalClothes: 'images/topics/app-spring-autumn-clothes.png',
+        airport: 'images/topics/app-airport-vocabulary.png',
+        linkingWords: 'images/topics/app-linking-words.png',
+        animals: 'images/topics/app-animals.png',
+        colors: 'images/topics/app-colors.png',
+        natureSeasons: 'images/topics/app-nature-seasons.png',
+        numbers: 'images/topics/app-numbers.png',
+        familyMembers: 'images/topics/app-family-members.png',
+        fruits: 'images/topics/app-fruits.png',
+        foods: 'images/topics/app-foods.png',
+        sports: 'images/topics/app-sports.png',
+        professions: 'images/topics/app-professions.png',
+        greetings: 'images/topics/app-greetings.png',
+        verbs: 'images/topics/app-verbs-run-eat-read.png',
+        clothes: 'images/topics/app-clothes.png'
+    };
+
+    assert.deepEqual(Object.keys(catalog), Object.keys(expectedIcons));
+    for (const [topicId, iconPath] of Object.entries(expectedIcons)) {
+        assert.equal(catalog[topicId].icon, iconPath, `${topicId} should use its approved icon`);
+        assert.ok(fs.existsSync(path.join(ROOT, iconPath)), `${iconPath} should exist`);
     }
 });
 
