@@ -313,3 +313,19 @@ test('installed app shell can reload and navigate as a guest offline', async ({ 
         await context.close();
     }
 });
+
+
+test('iPhone session requests playback after normal Numbers interaction', async ({ page }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' });
+        Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { type: 'auto' } });
+    });
+    await isolateBrowserNetwork(page.context(), { provideFirebaseStub: true });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Continue as Guest' }).click();
+    await page.getByRole('button', { name: 'Open Numbers' }).click();
+    await page.locator('#numbers-menu-container [data-numbers-mode="numbers"]').click();
+    await page.locator('#start-game-btn').click();
+    await expect(page.locator('#wordDisplay')).not.toHaveText('Ready?');
+    await expect.poll(() => page.evaluate(() => navigator.audioSession.type)).toBe('playback');
+});

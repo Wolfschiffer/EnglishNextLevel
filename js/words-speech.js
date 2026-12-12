@@ -64,6 +64,7 @@ function playVerbAudio(text, context) {
     if (pendingWordsSpeechTexts.has(speechText)) return;
 
     try {
+        window.EnglishNextLevelAudioSession?.playback();
         // Match TOPICS/SPEAK, whose direct speech synthesis works on mobile.
         const locale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || 'en-US';
         const utterance = new SpeechSynthesisUtterance(speechText);

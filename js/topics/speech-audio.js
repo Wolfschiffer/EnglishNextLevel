@@ -42,6 +42,7 @@
       }
 
       try {
+        window.EnglishNextLevelAudioSession?.playback();
         const utterance = new window.SpeechSynthesisUtterance(' ');
         utterance.lang = getSpeechLocale();
         utterance.volume = 0;
@@ -81,6 +82,7 @@
       }
 
       const locale = getSpeechLocale();
+      window.EnglishNextLevelAudioSession?.playback();
       const utterance = new window.SpeechSynthesisUtterance(word.english);
       const voice = window.EnglishNextLevelLocalization
         ? getVoiceForLocale(locale)

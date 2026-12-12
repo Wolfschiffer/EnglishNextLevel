@@ -260,6 +260,7 @@
 
     utterance.onend = cleanup;
     utterance.onerror = cleanup;
+    if (utterance.volume > 0) window.EnglishNextLevelAudioSession?.playback();
     window.speechSynthesis.resume?.();
     window.speechSynthesis.speak(utterance);
     window.speechSynthesis.resume?.();

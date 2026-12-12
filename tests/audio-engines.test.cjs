@@ -100,6 +100,17 @@ test('speech engine trims input, applies voice settings, and exposes the shared 
     assert.ok(harness.cancelCount > 0);
 });
 
+test('muted voice and effects do not request audio playback', async () => {
+    const harness = createHarness();
+    let calls = 0;
+    harness.window.EnglishNextLevelAudioSession = { playback() { calls += 1; } };
+    harness.engines.speech.speak('hello', { volume: 0 });
+    assert.equal(await harness.engines.sfx.play('correct', 0), false);
+    assert.equal(harness.engines.sfx.playFromUserGesture('correct', 0), false);
+    assert.equal(harness.spoken.length, 0);
+    assert.equal(calls, 0);
+});
+
 test('speech engine safely reports unsupported browsers', () => {
     const harness = createHarness({ speechSupported: false });
 

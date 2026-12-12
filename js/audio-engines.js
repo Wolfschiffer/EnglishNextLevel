@@ -49,6 +49,7 @@ const EnglishSpeechEngine = (() => {
         if (primed || !supported()) return supported();
 
         try {
+            window.EnglishNextLevelAudioSession?.playback();
             const utterance = new SpeechSynthesisUtterance(' ');
             utterance.lang = lang;
             utterance.volume = 0;
@@ -78,6 +79,7 @@ const EnglishSpeechEngine = (() => {
             return true;
         }
 
+        window.EnglishNextLevelAudioSession?.playback();
         stop();
 
         try {
@@ -134,6 +136,7 @@ const ProgrammaticSfxEngine = (() => {
 
     function getContext() {
         if (!supported()) return null;
+        window.EnglishNextLevelAudioSession?.playback();
         if (!context || context.state === 'closed') {
             const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
             try {

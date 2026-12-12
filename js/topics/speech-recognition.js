@@ -244,6 +244,8 @@
         }
       }
 
+      browserWindow.EnglishNextLevelAudioSession?.endCapture();
+
       setMicState(false);
 
       const mic = $('topic-speak-mic');
@@ -381,6 +383,7 @@
 
         if (code === 'audio-capture') {
           releaseSelectedMicrophone();
+          browserWindow.EnglishNextLevelAudioSession?.endCapture();
           state.recognitionPaused = true;
           state.recognitionSessionWanted = false;
           state.acceptingRecognition = false;
@@ -398,6 +401,7 @@
 
         if (['not-allowed', 'service-not-allowed'].includes(code)) {
           state.recognitionBlocked = true;
+          browserWindow.EnglishNextLevelAudioSession?.endCapture();
           const language = window.EnglishNextLevelGameContent?.getLocaleName?.(state.topic?.englishVariant) || 'English';
           showFallback(
             'Microphone access is blocked.',
@@ -416,7 +420,10 @@
         state.acceptingRecognition = false;
         setMicState(false);
 
-        if (!state.recognitionSessionWanted) releaseSelectedMicrophone();
+        if (!state.recognitionSessionWanted) {
+          releaseSelectedMicrophone();
+          browserWindow.EnglishNextLevelAudioSession?.endCapture();
+        }
 
         if (state.recognitionSessionWanted && !state.recognitionPaused && state.inSpeakScreen && !state.recognitionBlocked && pageCanUseMicrophone()) {
           clearRecognitionRestartTimer();
@@ -438,6 +445,8 @@
         state.recognition = createRecognition();
       }
       if (!state.recognition) return;
+
+      browserWindow.EnglishNextLevelAudioSession?.beginCapture();
 
       state.recognition.lang = state.topic?.englishVariant || 'en-US';
 
@@ -465,6 +474,7 @@
           else recognition.start();
         } catch (error) {
           if (track) releaseSelectedMicrophone();
+          browserWindow.EnglishNextLevelAudioSession?.endCapture();
           state.recognitionStarting = false;
           if (track) {
             state.recognitionSessionWanted = false;
@@ -516,6 +526,7 @@
       }).catch((error) => {
         if (startToken !== recognitionStartToken) return;
         releaseSelectedMicrophone();
+        browserWindow.EnglishNextLevelAudioSession?.endCapture();
         state.recognitionStarting = false;
         state.recognitionSessionWanted = false;
         state.recognitionPaused = true;
