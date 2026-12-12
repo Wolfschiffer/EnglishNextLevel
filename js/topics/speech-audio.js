@@ -2,6 +2,7 @@
 (function () {
   function create({ state, window, document, getVoiceVolume, getVoiceRate }) {
     function stop() {
+      window.EnglishNextLevelRecordedSpeech?.stop();
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -63,6 +64,10 @@
         finished = true;
         if (typeof onDone === 'function') onDone();
       };
+
+      if (word && getVoiceVolume() > 0 && window.EnglishNextLevelRecordedSpeech?.play(word.english, {
+        lang: getSpeechLocale(), volume: getVoiceVolume() / 100, rate: getVoiceRate(), onEnd: finish, onError: finish
+      })) return;
 
       if (!word || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
         if (button) {

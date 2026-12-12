@@ -1,5 +1,5 @@
 // Increment this when app-shell files change so returning visitors fetch the new build.
-const CACHE_NAME = 'enl-shell-v133';
+const CACHE_NAME = 'enl-shell-v134';
 
 const SHELL_ASSETS = [
     './',
@@ -42,6 +42,7 @@ const SHELL_ASSETS = [
     './js/numbers-high-score-storage.js',
     './js/numbers-high-score-profile.js',
     './js/audio-session.js',
+    './js/recorded-speech.js',
     './js/audio-engines.js',
     './js/audio-settings.js',
     './js/vocabulary-scoring.js',

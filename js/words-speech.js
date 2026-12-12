@@ -39,6 +39,7 @@ function getWordsVoiceForLocale(locale) {
 }
 
 function stopWordsPronunciation() {
+    window.EnglishNextLevelRecordedSpeech?.stop();
     if ('speechSynthesis' in window) {
         try {
             window.speechSynthesis.cancel();
@@ -52,6 +53,8 @@ function stopWordsPronunciation() {
 
 function playVerbAudio(text, context) {
     const speechText = getVerbSpeechText(text, context);
+    const locale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || 'en-US';
+    if (speechText && getWordsVoiceVolume() > 0 && window.EnglishNextLevelRecordedSpeech?.play(speechText, { lang: locale, volume: getWordsVoiceVolume() / 100, rate: getWordsVoiceRate() })) return;
     if (!speechText || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
         return;
     }

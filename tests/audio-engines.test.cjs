@@ -100,6 +100,18 @@ test('speech engine trims input, applies voice settings, and exposes the shared 
     assert.ok(harness.cancelCount > 0);
 });
 
+test('speech engine routes iPhone recordings with the selected language and volume', () => {
+    const harness = createHarness({ locale: 'it-IT' });
+    let call;
+    harness.window.EnglishNextLevelRecordedSpeech = { play(text, options) { call = { text, options }; return true; }, stop() {} };
+    assert.equal(harness.engines.speech.speak('  due  ', { volume: 0.4 }), true);
+    assert.equal(call.text, 'due');
+    assert.equal(call.options.lang, 'it-IT');
+    assert.equal(call.options.volume, 0.4);
+    assert.equal(call.options.rate, 1.3);
+    assert.equal(harness.spoken.length, 0);
+});
+
 test('muted voice and effects do not request audio playback', async () => {
     const harness = createHarness();
     let calls = 0;

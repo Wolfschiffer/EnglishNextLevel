@@ -36,6 +36,7 @@ const EnglishSpeechEngine = (() => {
     }
 
     function stop() {
+        window.EnglishNextLevelRecordedSpeech?.stop();
         if (!supported()) return;
         try {
             window.speechSynthesis.cancel();
@@ -67,7 +68,7 @@ const EnglishSpeechEngine = (() => {
 
     function speak(text, options = {}) {
         const cleanText = String(text || '').trim();
-        if (!cleanText || !supported()) return false;
+        if (!cleanText) return false;
 
         const lang = options.lang || getCurrentSpeechLocale();
         const configuredRate = window.EnglishNextLevelAudio?.getVoiceRate?.() ?? DEFAULT_RATE;
@@ -78,6 +79,9 @@ const EnglishSpeechEngine = (() => {
             stop();
             return true;
         }
+
+        if (window.EnglishNextLevelRecordedSpeech?.play(cleanText, { ...options, lang, rate, volume })) return true;
+        if (!supported()) return false;
 
         window.EnglishNextLevelAudioSession?.playback();
         stop();

@@ -197,6 +197,7 @@
   }
 
   function stopSpeech() {
+    window.EnglishNextLevelRecordedSpeech?.stop();
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -229,6 +230,9 @@
   }
 
   function playPronunciation(word, button) {
+    const recordedLocale = window.EnglishNextLevelLocalization?.getSpeechLocale?.() || state.topic?.englishVariant || 'en-US';
+    const recordedVolume = (window.EnglishNextLevelAudio?.getVoiceVolume?.() ?? 100) / 100;
+    if (word && recordedVolume > 0 && window.EnglishNextLevelRecordedSpeech?.play(word.english, { lang: recordedLocale, volume: recordedVolume, rate: window.EnglishNextLevelAudio?.getVoiceRate?.() ?? .9 })) return;
     if (!word || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
       if (button) {
         button.disabled = true;
