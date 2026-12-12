@@ -382,5 +382,8 @@ const ProgrammaticSfxEngine = (() => {
         return context?.state || 'not-created';
     }
 
-    return { supported, unlock, primeFromUserGesture, play, playFromUserGesture, getState };
+    return { supported, unlock, primeFromUserGesture, play, playFromUserGesture, getState, getContext };
 })();
+
+// Speech shares the effects context that was unlocked by the user's gesture.
+window.EnglishNextLevelEffectsContext = ProgrammaticSfxEngine;

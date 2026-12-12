@@ -3,66 +3,64 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-test('iPhone uses the requested recorded word and respects voice controls', async () => {
-  const source = fs.readFileSync('js/recorded-speech.js', 'utf8');
-  const created = [];
-  class Audio {
-    constructor() { this.currentTime = 0; created.push(this); }
-    play() { this.played = true; return Promise.resolve(); }
-    pause() { this.paused = true; }
-  }
-  const window = { EnglishNextLevelAudioSession: { playback() {} } };
-  const ctx = vm.createContext({ window, document: { addEventListener() {} }, navigator: { userAgent: 'iPhone', platform: 'iPhone' }, Audio, console, setTimeout, clearTimeout,
-    fetch: async () => ({ ok: true, json: async () => ({ dog: ['0000.mp3', 2, 3] }) }) });
-  vm.runInContext(source, ctx);
-  await window.EnglishNextLevelRecordedSpeech.preload('en-US');
+function harness({ failPack = false, deferred = false } = {}) {
+  const sources = [], gains = [], calls = [];
+  let release;
+  const context = {
+    state: 'running', destination: {},
+    decodeAudioData: async () => ({ decoded: true }),
+    createGain() { const node = { gain: { value: 0 }, connect() {}, disconnect() {} }; gains.push(node); return node; },
+    createBufferSource() {
+      const node = { playbackRate: {}, connect() {}, disconnect() {}, stop() { this.stopped = true; },
+        start(...args) { this.started = args; } };
+      sources.push(node); return node;
+    }
+  };
+  const window = { AudioContext: function () {}, EnglishNextLevelEffectsContext: {
+    primeFromUserGesture() { calls.push('prime'); }, getContext() { calls.push('context'); return context; }
+  } };
+  const fetch = async url => {
+    if (url.endsWith('manifest.json')) return { ok: true, json: async () => ({ dog: ['0000.mp3', 2, 3] }) };
+    if (failPack) throw new Error('network');
+    if (deferred) await new Promise(resolve => { release = resolve; });
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(4) };
+  };
+  const code = fs.readFileSync('js/recorded-speech.js', 'utf8');
+  vm.runInNewContext(code, { window, navigator: { userAgent: 'iPhone' }, fetch, console });
+  return { window, context, sources, gains, calls, release: () => release() };
+}
+
+test('recorded speech uses the effects context, correct segment, volume and speed', async () => {
+  const h = harness();
+  await h.window.EnglishNextLevelRecordedSpeech.preload('en-US');
   let ended = false;
-  assert.equal(window.EnglishNextLevelRecordedSpeech.play('dog', { lang: 'en-US', volume: .4, rate: .8, onEnd() { ended = true; } }), true);
-  assert.match(created[0].src, /0000\.mp3$/);
-  assert.equal(created[0].muted, true);
-  created[0].onloadedmetadata();
-  assert.equal(created[0].currentTime, 2);
-  created[0].onseeked();
-  assert.equal(created[0].muted, false);
-  assert.equal(created[0].volume, .4);
-  assert.equal(created[0].playbackRate, .8);
-  created[0].currentTime = 3;
-  created[0].ontimeupdate();
+  assert.equal(h.window.EnglishNextLevelRecordedSpeech.play('dog', { lang: 'en-US', rate: .8, volume: .4, onEnd() { ended = true; } }), true);
+  assert.deepEqual(h.calls, ['prime', 'context']);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(h.sources[0].started, [0, 2, 1]);
+  assert.equal(h.sources[0].playbackRate.value, .8);
+  assert.equal(h.gains[0].gain.value, .4);
+  h.sources[0].onended();
   assert.equal(ended, true);
-  assert.equal(created[0].paused, true);
 });
 
-test('iPhone uses a gain node when HTML media volume is not adjustable', async () => {
-  const source = fs.readFileSync('js/recorded-speech.js', 'utf8');
-  const node = { gain: { value: 1 }, connect() {} };
-  class AudioContext {
-    createGain() { return node; }
-    createMediaElementSource() { return { connect() {} }; }
-    resume() { return Promise.resolve(); }
-  }
-  class Audio { play() { return Promise.resolve(); } pause() {} }
-  const window = { AudioContext };
-  const ctx = vm.createContext({ window, document: { addEventListener() {} }, navigator: { userAgent: 'iPhone' }, Audio, console, setTimeout, clearTimeout,
-    fetch: async () => ({ ok: true, json: async () => ({ cat: ['0000.mp3', 0, 1] }) }) });
-  vm.runInContext(source, ctx);
-  await window.EnglishNextLevelRecordedSpeech.preload('en-US');
-  assert.equal(window.EnglishNextLevelRecordedSpeech.play('cat', { volume: .25 }), true);
-  assert.equal(node.gain.value, .25);
-  window.EnglishNextLevelRecordedSpeech.stop();
+test('stopping a pending fetch prevents a stale word from playing', async () => {
+  const h = harness({ deferred: true });
+  await h.window.EnglishNextLevelRecordedSpeech.preload('en-US');
+  h.window.EnglishNextLevelRecordedSpeech.play('dog');
+  await new Promise(resolve => setImmediate(resolve));
+  h.window.EnglishNextLevelRecordedSpeech.stop();
+  h.release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.sources.length, 0);
 });
 
-test('a playback error is reported instead of being mistaken for completion', async () => {
-  const source = fs.readFileSync('js/recorded-speech.js', 'utf8');
-  let player;
-  class Audio { constructor() { player = this; } play() { return Promise.resolve(); } pause() {} }
-  const window = {};
-  const ctx = vm.createContext({ window, document: { addEventListener() {} }, navigator: { userAgent: 'iPhone' }, Audio, console, setTimeout, clearTimeout,
-    fetch: async () => ({ ok: true, json: async () => ({ cat: ['0000.mp3', 0, 1] }) }) });
-  vm.runInContext(source, ctx);
-  await window.EnglishNextLevelRecordedSpeech.preload('en-US');
+test('an audio download failure calls onError rather than onEnd', async () => {
+  const h = harness({ failPack: true });
+  await h.window.EnglishNextLevelRecordedSpeech.preload('en-US');
   let ended = false, failed = false;
-  window.EnglishNextLevelRecordedSpeech.play('cat', { onEnd() { ended = true; }, onError() { failed = true; } });
-  player.onerror();
+  h.window.EnglishNextLevelRecordedSpeech.play('dog', { onEnd() { ended = true; }, onError() { failed = true; } });
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(failed, true);
   assert.equal(ended, false);
 });
