@@ -371,6 +371,19 @@
 
   window.TopicApp = {
     syncUserInfo,
+    playMatchVolume(levelId, volumeId) {
+      const topic = getTopic();
+      const level = topic?.levels?.[levelId];
+      if (!level || !Array.isArray(level.volumes) || !level.volumes.some(volume => volume.id === volumeId)) return false;
+      state.levelId = levelId;
+      state.volumeId = volumeId;
+      state.gameType = 'match';
+      const playable = getPlayableLevel();
+      if (!playable || typeof window.TopicMatchPairs?.prepare !== 'function') return false;
+      renderGameMenu();
+      window.TopicMatchPairs.prepare({ topic, level: playable });
+      return true;
+    },
     getSelection() {
       return {
         ...state,

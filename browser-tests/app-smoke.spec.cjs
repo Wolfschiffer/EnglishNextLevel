@@ -143,6 +143,48 @@ test('guest can start a Numbers round and answer on mobile', async ({ page }) =>
     await expectNoHorizontalOverflow(page);
 });
 
+test('Match Pairs completion offers volumes by difficulty and opens the selected volume', async ({ page }) => {
+    test.setTimeout(60000);
+    await isolateBrowserNetwork(page.context(), { provideFirebaseStub: true });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Continue as Guest' }).click();
+    await page.getByRole('button', { name: 'Open Topics' }).click();
+    await page.locator('#topics-grid [data-topic-id="kitchen"]').click();
+    await page.locator('#topic-level-container [data-topic-level="common"]').click();
+    await page.locator('#topic-game-menu-container [data-topic-game="match"]').click();
+    await page.locator('#topic-match-start-btn').click();
+    const cards = page.locator('#topic-match-grid .topic-match-card[data-language="pt"]');
+    const ids = await cards.evaluateAll(items => items.map(item => item.dataset.pairId));
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+        await page.locator(`#topic-match-grid .topic-match-card[data-pair-id="${id}"][data-language="en"]`).click();
+        await page.locator(`#topic-match-grid .topic-match-card[data-pair-id="${id}"][data-language="pt"]`).click();
+        await expect(page.locator(`#topic-match-grid .topic-match-card[data-pair-id="${id}"].is-matched`)).toHaveCount(2);
+    }
+    const overlay = page.locator('#topic-match-complete-overlay');
+    await expect(overlay).toBeVisible();
+    await expect(overlay.locator('[role="dialog"]')).toHaveAttribute('aria-modal', 'true');
+    await expect(overlay.locator('[data-level="common"] button')).toHaveCount(2);
+    await expect(overlay.locator('[data-level="advanced"] button')).toHaveCount(2);
+    await expect(page.locator('#topic-match-complete-score')).not.toHaveText('0');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expectNoHorizontalOverflow(page);
+    const bounds = await overlay.locator('[role="dialog"]').boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(321);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(569);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await overlay.locator('[data-level="advanced"] [data-volume="volume-2"]').click();
+    await expect(overlay).toBeHidden();
+    await expect(page.locator('#topic-match-start-overlay')).toHaveAttribute('aria-hidden', 'false');
+    expect(await page.evaluate(() => ({ level: window.TopicApp.getSelection().levelId, volume: window.TopicApp.getSelection().volumeId })))
+        .toEqual({ level: 'advanced', volume: 'volume-2' });
+    await page.locator('#topic-match-start-btn').click();
+    await expect(page.locator('#topic-match-count')).toHaveText('0');
+    await expect(page.locator('#topic-match-total')).toHaveText('6');
+});
+
 test('guest home, Words, and Numbers screens fit common viewport widths', async ({ page }) => {
     const viewportWidths = [320, 390, 560, 768, 821, 980, 1280];
     const mobileViewport = { width: 390, height: 844 };

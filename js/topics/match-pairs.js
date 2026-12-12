@@ -18,6 +18,15 @@
     feedbackTimeout: null
   };
   let releaseStartFocusTrap = () => {};
+  let releaseCompleteFocusTrap = () => {};
+
+  const completeCopy = {
+    'en-US': { title: 'Round complete!', choose: 'Choose a volume', points: 'Points', time: 'Time', review: 'REVIEW WORDS', common: 'Common', advanced: 'Expert' },
+    'es-ES': { title: '¡Ronda completada!', choose: 'Elige un volumen', points: 'Puntos', time: 'Tiempo', review: 'REVISAR PALABRAS', common: 'Común', advanced: 'Experto' },
+    'it-IT': { title: 'Turno completato!', choose: 'Scegli un volume', points: 'Punti', time: 'Tempo', review: 'RIVEDI LE PAROLE', common: 'Comune', advanced: 'Esperto' },
+    'fr-FR': { title: 'Manche terminée !', choose: 'Choisissez un volume', points: 'Points', time: 'Temps', review: 'REVOIR LES MOTS', common: 'Commun', advanced: 'Expert' },
+    'pt-BR': { title: 'Rodada concluída!', choose: 'Escolha um volume', points: 'Pontos', time: 'Tempo', review: 'REVISAR PALAVRAS', common: 'Comum', advanced: 'Avançado' }
+  };
 
   function $(id) {
     return document.getElementById(id);
@@ -319,6 +328,63 @@
     }
   }
 
+  function hideComplete() {
+    releaseCompleteFocusTrap();
+    releaseCompleteFocusTrap = () => {};
+    const overlay = $('topic-match-complete-overlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  function showComplete() {
+    const overlay = $('topic-match-complete-overlay');
+    const container = $('topic-match-complete-volumes');
+    const topic = window.TopicApp?.getSelection?.().topic || state.topic;
+    if (!overlay || !container || !topic) return;
+    const locale = topic.englishVariant || 'en-US';
+    const copy = completeCopy[locale] || completeCopy['en-US'];
+    for (const [id, value] of [
+      ['topic-match-complete-title', copy.title], ['topic-match-complete-choose', copy.choose],
+      ['topic-match-complete-score-label', copy.points], ['topic-match-complete-time-label', copy.time],
+      ['topic-match-complete-review', copy.review],
+      ['topic-match-complete-score', $('topic-match-final-score')?.textContent || '0'],
+      ['topic-match-complete-time', $('topic-match-final-time')?.textContent || '00:00']
+    ]) if ($(id)) $(id).textContent = value;
+    container.replaceChildren();
+    for (const levelId of ['common', 'advanced']) {
+      const volumes = topic.levels?.[levelId]?.volumes || [];
+      if (!volumes.length) continue;
+      const section = document.createElement('section');
+      section.className = 'topic-match-complete-group';
+      section.dataset.level = levelId;
+      const heading = document.createElement('h3');
+      heading.textContent = copy[levelId];
+      section.appendChild(heading);
+      const grid = document.createElement('div');
+      grid.className = 'topic-match-complete-grid';
+      for (const [index, volume] of volumes.entries()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'topic-match-complete-volume';
+        button.dataset.volume = volume.id;
+        button.textContent = volume.label || `Volume ${index + 1}`;
+        button.addEventListener('click', () => {
+          if (window.TopicApp?.playMatchVolume?.(levelId, volume.id)) hideComplete();
+        });
+        grid.appendChild(button);
+      }
+      section.appendChild(grid);
+      container.appendChild(section);
+    }
+    overlay.hidden = false;
+    const dialog = overlay.querySelector('[role="dialog"]');
+    const firstButton = container.querySelector('button') || $('topic-match-complete-review');
+    releaseCompleteFocusTrap = window.EnlKeyboardAccessibility?.trapDialogFocus?.(dialog, {
+      initialFocus: firstButton,
+      onEscape: hideComplete
+    }) || (() => {});
+    firstButton?.focus?.({ preventScroll: true });
+  }
+
   function showReview() {
     window.EnglishNextLevelTopicStats?.finalizeRound('match');
     renderReview();
@@ -337,6 +403,7 @@
       review.setAttribute('aria-hidden', 'false');
 
       schedule(() => {
+        if (!$('topic-match-complete-overlay')?.hidden) return;
         review.scrollIntoView({
           behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
           block: 'start'
@@ -344,6 +411,8 @@
         review.querySelector('.topic-review-audio')?.focus({ preventScroll: true });
       }, 60);
     }
+
+    showComplete();
 
   }
 
@@ -461,6 +530,7 @@
       return;
     }
 
+    hideComplete();
     clearPendingTimeouts();
     clearFeedback();
     stopSpeech();
@@ -545,6 +615,7 @@
   }
 
   function leaveGame() {
+    hideComplete();
     clearPendingTimeouts();
     clearFeedback();
     stopSpeech();
@@ -559,6 +630,10 @@
   $('topic-match-start-back-btn')?.addEventListener('click', returnToPreviousMenu);
   $('topic-match-play-again')?.addEventListener('click', playAgain);
   $('topic-match-back-topic')?.addEventListener('click', backToTopic);
+  $('topic-match-complete-review')?.addEventListener('click', () => {
+    hideComplete();
+    $('topic-match-review')?.querySelector('.topic-review-audio')?.focus?.({ preventScroll: true });
+  });
   $('back-from-topic-match')?.addEventListener('click', returnToPreviousMenu);
 
   window.TopicMatchPairs = {
